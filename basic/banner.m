@@ -1,9 +1,9 @@
 large banner on a terminal
-$Id: mulk/basic bannerb.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic banner.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	bannerb
+	banner
 .caption DESCRIPTION
 This program creates a large banner on a terminal of any message you input.
 .caption ORIGIN
@@ -15,11 +15,11 @@ Leonard Rosendust, Brooklyn, New York.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.bannerb
-**Cmd.bannerb >> main: args
-	Basic new implicitDeclareArray breakFor run: #Cmd.bannerb.source
+	Object addSubclass: #Cmd.banner
+**Cmd.banner >> main: args
+	Basic new implicitDeclareArray breakFor run: #Cmd.banner.source
 	
-*->Cmd.bannerb.source
+*->Cmd.banner.source
 10 INPUT "HORIZONTAL";X
 20 INPUT "VERTICAL";Y
 21 INPUT "CENTERED";L$

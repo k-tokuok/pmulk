@@ -1,6 +1,6 @@
 /*
 	LongPositiveInteger class.
-	$Id: mulk lpint.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk lpint.c 1666 2026-10-02 Fri 10:31:42 kt $
 */
 
 #include "std.h"
@@ -135,7 +135,7 @@ DEFPRIM(lpint_asShortIntegerWith)
 		*result=sint(-(int)val);
 	} else {
 		if(val>SINT_MAX) return PRIM_ERROR;
-		*result=sint(val);
+		*result=sint((int)val);
 	}
 	return PRIM_SUCCESS;
 }

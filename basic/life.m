@@ -1,9 +1,9 @@
 conway's life game
-$Id: mulk/basic lifeb.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic life.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	lifeb
+	life
 .caption DESCRIPTION
 The Game of Life was originally described in Scientific American, October 1970, in an article by Martin Gardner.
 The game itself was originated by John Conway of Gonville and Caius Colledge, University of Cambridge, England.
@@ -22,11 +22,11 @@ Modified by Steve North, Creative Computing.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.lifeb
-**Cmd.lifeb >> main: args
-	Basic new run: #Cmd.lifeb.source
+	Object addSubclass: #Cmd.life
+**Cmd.life >> main: args
+	Basic new run: #Cmd.life.source
 	
-*->Cmd.lifeb.source
+*->Cmd.life.source
 2 PRINT TAB(34);"LIFE"
 4 PRINT TAB(15);"CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY"
 6 PRINT: PRINT: PRINT

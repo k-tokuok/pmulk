@@ -1,9 +1,9 @@
 prints lissajous patterns
-$Id: mulk/basic lissajub.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic lissaju.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	lissajub
+	lissaju
 .caption DESCRIPTION
 This program prints Lissajous patterns.
 You enter relative X and Y frequencies and Y phase of pi.
@@ -18,11 +18,11 @@ Larry Ruane.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.lissajub
-**Cmd.lissajub >> main: args
-	Basic new run: #Cmd.lissajub.source
+	Object addSubclass: #Cmd.lissaju
+**Cmd.lissaju >> main: args
+	Basic new run: #Cmd.lissaju.source
 	
-*->Cmd.lissajub.source
+*->Cmd.lissaju.source
 10 PRINT TAB(22);"LISSAJOUS"
 20 PRINT TAB(18);"CREATIVE COMPUTING"
 30 PRINT TAB(16);"MORRISTOWN  NEW JERSEY"

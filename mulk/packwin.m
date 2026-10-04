@@ -1,5 +1,5 @@
 create Mulk/Windows binary package
-$Id: mulk packwin.m 1607 2026-05-29 Fri 20:03:21 kt $
+$Id: mulk packwin.m 1667 2026-10-02 Fri 16:53:45 kt $
 #ja Mulk/Windowsバイナリパッケージを作成する
 
 *[man]
@@ -73,7 +73,7 @@ installer for Windows binary kit.
 ****Installer >> make_mulkv_mc
 	Out putLn: "cmd " + "work/icmd.mc" asFile quotedPath,
 		putLn: "cd ~",
-		putLn: "cset view";
+		putLn: "viewopen";
 	Mulk.lang = "ja" ifTrue: [Out putLn: "skk"];
 	Out putLn: "hidecnsl",
 		putLn: "icmd.next wb"

@@ -1,9 +1,9 @@
 generate maze and solve
-$Id: mulk/basic mazeb.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic maze.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	mazeb
+	maze
 .caption DESCRIPTION
 This is actually a two part game.
 In the first part, the program generates a maze which you can them try to find your way through with pencil and paper.
@@ -22,11 +22,11 @@ Richard Schaal.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.mazeb
-**Cmd.mazeb >> main: args
-	Basic new run: #Cmd.mazeb.source
+	Object addSubclass: #Cmd.maze
+**Cmd.maze >> main: args
+	Basic new run: #Cmd.maze.source
 	
-*->Cmd.mazeb.source
+*->Cmd.maze.source
 10 PRINT TAB(27);"MAZE"
 20 PRINT TAB(20);"CREATIVE COMPUTING"
 30 PRINT TAB(18);"MORRISTOWN, NEW JERSEY"

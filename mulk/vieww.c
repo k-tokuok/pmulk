@@ -1,6 +1,6 @@
 /*
 	view for windows.
-	$Id: mulk vieww.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk vieww.c 1662 2026-09-25 Fri 06:14:02 kt $
 */
 
 #include "std.h"
@@ -58,13 +58,11 @@ static LRESULT CALLBACK window_proc(HWND hWnd,UINT msg,WPARAM wParam,
 		ip_trap_code=TRAP_QUIT;
 		key_queue_put(0); /* for exit process_event loop */
 		break;
-	case WM_DESTROY:
-		PostQuitMessage(0);
-		break;
 	case WM_PAINT:
 		dc=BeginPaint(hWnd,&ps);
-		BitBlt(dc,ps.rcPaint.left,ps.rcPaint.top,ps.rcPaint.right,
-			ps.rcPaint.bottom,bitmap_dc,ps.rcPaint.left,ps.rcPaint.top,SRCCOPY);
+		BitBlt(dc,ps.rcPaint.left,ps.rcPaint.top,
+			ps.rcPaint.right-ps.rcPaint.left,ps.rcPaint.bottom-ps.rcPaint.top,
+			bitmap_dc,ps.rcPaint.left,ps.rcPaint.top,SRCCOPY);
 		EndPaint(hWnd,&ps);
 		break;
 	case WM_CHAR:
@@ -126,6 +124,7 @@ static int adjusted_view_size(void)
 static void create_bitmap(void)
 {
 	HDC dc;
+	
 	dc=GetDC(window);
 	bitmap=CreateCompatibleBitmap(dc,view_width,view_height);
 	bitmap_dc=CreateCompatibleDC(dc);
@@ -147,6 +146,7 @@ static void delete_bitmap(void)
 void view_init(void)
 {
 	WNDCLASSEX wc;
+
 	wc.cbSize=sizeof(wc);
 	wc.style=0;
 	wc.lpfnWndProc=window_proc;
@@ -252,7 +252,6 @@ int view_set_font(char *font_name)
 void view_close(void)
 {
 	DestroyWindow(window);
-	PostMessage(window,WM_DESTROY,0,0);
 	window=NULL;
 	
 	delete_font();
@@ -515,6 +514,7 @@ int vkey_press_check(int key)
 int view_get_position(void)
 {
 	RECT rect;
+	
 	GetWindowRect(window,&rect);
 	return coord(rect.left,rect.top);
 }
@@ -522,6 +522,7 @@ int view_get_position(void)
 void view_set_position(int coord)
 {
 	RECT rect;
+	
 	GetWindowRect(window,&rect);
 	MoveWindow(window,COORD_X(coord),COORD_Y(coord),
 		rect.right-rect.left,rect.bottom-rect.top,FALSE);
@@ -551,6 +552,7 @@ int view_get_screen_size(void)
 int view_get_frame_size(void)
 {
 	RECT rect;
+	
 	GetWindowRect(window,&rect);
 	return coord(rect.right-rect.left,rect.bottom-rect.top);
 }

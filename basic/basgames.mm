@@ -1,5 +1,5 @@
 basic game collection
-$Id: mulk/basic basgames.mm 1564 2026-03-26 Thu 21:05:30 kt $
+$Id: mulk/basic basgames.mm 1644 2026-09-04 Fri 20:54:14 kt $
 
 .caption DESCRIPTION
 This is 70-80s basic game collection.
@@ -10,7 +10,7 @@ This is 70-80s basic game collection.
 .summary animal
 .summary awari
 .summary bagels
-.summary bannerb
+.summary banner
 .summary basketbl
 .summary batnum
 .summary battle
@@ -36,7 +36,7 @@ This is 70-80s basic game collection.
 .summary cube
 .summary dpthchrg
 .summary diamond
-.summary diceb
+.summary dice
 .summary digits
 .summary evenwins
 .summary evenwns2
@@ -49,7 +49,7 @@ This is 70-80s basic game collection.
 .summary gunner
 .summary hamurabi
 .summary hangman
-.summary hellob
+.summary hello
 .summary hexapawn
 .summary hilo
 .summary hiq
@@ -59,7 +59,7 @@ This is 70-80s basic game collection.
 .summary kinema
 .summary king
 .summary letter
-.summary lifeb
+.summary life
 .summary life2
 .summary literatr
 .summary love
@@ -79,7 +79,7 @@ This is 70-80s basic game collection.
 .summary poetry
 .summary poker
 .summary queen
-.summary reverseb
+.summary reverse
 .summary rocksp
 .summary roulette
 .summary rusrou
@@ -149,14 +149,14 @@ This is 70-80s basic game collection.
 .summary keno
 .summary lgame
 .summary lfexpctn
-.summary lissajub
+.summary lissaju
 .summary magicsqr
 .summary mnetngrb
 .summary maneuvrs
 .summary mstrmnd2
 .summary mstrbgls
 .summary matpuzzl
-.summary mazeb
+.summary maze
 .summary millionr
 .summary minotaur
 .summary motrcycl

@@ -1,9 +1,9 @@
 simulates rolling a pair of dice
-$Id: mulk/basic diceb.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic dice.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	diceb
+	dice
 .caption DESCRIPTION
 Not exactly a game, this program simulates rolling a pair of dice a large number of times and prints out the frequence distribution.
 .caption ORIGIN
@@ -15,11 +15,11 @@ Daniel Freidus, Harrison, New York.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.diceb
-**Cmd.diceb >> main: args
-	Basic new run: #Cmd.diceb.source
+	Object addSubclass: #Cmd.dice
+**Cmd.dice >> main: args
+	Basic new run: #Cmd.dice.source
 	
-*->Cmd.diceb.source
+*->Cmd.dice.source
 2 PRINT TAB(34);"DICE"
 4 PRINT TAB(15);"CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY"
 6 PRINT:PRINT:PRINT

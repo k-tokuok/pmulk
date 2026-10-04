@@ -1,9 +1,9 @@
 simple conversational program
-$Id: mulk/basic hellob.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic hello.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	hellob
+	hello
 .caption DESCRIPTION
 This is a sample of one of a great number of conversational programs.
 In a sense, it is like a CAI program except that its responses are just good fun.
@@ -17,11 +17,11 @@ David Ahl, Creative Computing.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.hellob
-**Cmd.hellob >> main: args
-	Basic new run: #Cmd.hellob.source
+	Object addSubclass: #Cmd.hello
+**Cmd.hello >> main: args
+	Basic new run: #Cmd.hello.source
 	
-*->Cmd.hellob.source
+*->Cmd.hello.source
 2 PRINT TAB(33);"HELLO"
 4 PRINT TAB(15);"CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY"
 6 PRINT: PRINT: PRINT

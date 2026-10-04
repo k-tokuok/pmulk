@@ -1,16 +1,16 @@
 win32 api wrapper
-$Id: mulk win32.m 1590 2026-04-28 Tue 21:16:18 kt $
+$Id: mulk win32.m 1669 2026-10-04 Sun 20:28:39 kt $
 #ja
 
 *[man]
 **#en
 .caption DESCRIPTION
 A wrapper for the Win32 API.
-It primarily provides functions related to GUI events.
+It primarily provides GUI-related functions.
 **#ja
 .caption 説明
 Win32APIのwrapper。
-主にGUIイベント関連の機能を提供する。
+主にGUI関連の機能を提供する。
 
 *import.@
 	Mulk import: #("dl" "math");
@@ -25,26 +25,76 @@ Win32APIのwrapper。
 		#SetForegroundWindow 101
 		#GetWindowRect 102
 		#GetSystemMetrics 101
-		#SendInput 103)
+		#SendInput 103
+		#GetDpiForSystem 100
+		#SetThreadDpiAwarenessContext 101
+		#SystemParametersInfoA 104)
 	
 *Win32.Rect class.@
 	DL.Struct addSubclass: #Win32.Rect
+**[man.c]
+***#en
+A wrapper for the Win32 API's RECT structure.
+***#ja
+Win32APIのRECT構造体のwrapper。
+
 **Win32.Rect >> init
 	super init;
 	super init: 16
 **Win32.Rect >> left
-	Win32 pixelScale: (buffer i32At: 0)!
+	buffer i32At: 0!
+***[man.m]
+****#en
+The X-coordinate of the leftmost point.
+****#ja
+左端のX座標。
+
 **Win32.Rect >> top
-	Win32 pixelScale: (buffer i32At: 4)!
+	buffer i32At: 4!
+***[man.m]
+****#en
+The Y-coordinates of the top edge.
+****#ja
+上端のY座標。
+
 **Win32.Rect >> right
-	Win32 pixelScale: (buffer i32At: 8)!
+	buffer i32At: 8!
+***[man.m]
+****#en
+The X-coordinates of the rightmost point.
+****#ja
+右端のX座標。
+
 **Win32.Rect >> bottom
-	Win32 pixelScale: (buffer i32At: 12)!
+	buffer i32At: 12!
+***[man.m]
+****#en
+The Y-coordinates of the bottom edge.
+****#ja
+下端のY座標。
+
+**Win32.Rect >> pixelScale
+	buffer i32At: 0 put: (Win32 pixelScale: self left);
+	buffer i32At: 4 put: (Win32 pixelScale: self top);
+	buffer i32At: 8 put: (Win32 pixelScale: self right);
+	buffer i32At: 12 put: (Win32 pixelScale: self bottom)
+
 **Win32.Rect >> width
 	self right - self left!
+***[man.m]
+****#en
+The width of the rectangle.
+****#ja
+矩形の幅。
+
 **Win32.Rect >> height
 	self bottom - self top!
-	
+***[man.m]
+****#en
+The height of the rectangle.
+****#ja
+矩形の高さ。
+
 *Win32.Input class.@
 	DL.Struct addSubclass: #Win32.Input
 **Win32.Input >> init
@@ -86,18 +136,21 @@ Win32を定義するクラス。
 Win32はグローバルオブジェクトであり、再構築してはならない。
 
 **Win32.class >> init
-	100 ->screenFactor;
+	DL call: #SetThreadDpiAwarenessContext with: -2 {SYSTEM_AWARE} ->:prev;
+	self dpi ->:dpi;
+	DL call: #SetThreadDpiAwarenessContext with: prev;
+	dpi / 96 ->screenFactor;
 	Dictionary new ->vkDict;
-	#(	#ctrl	0x11
+	#(	#shift	0x10
+		#ctrl	0x11
 		#down	0x28
 		'V'		0x56
 		) ->:table;
 	0 until: table size by: 2, do:
 		[:i vkDict at: (table at: i) put: (table at: i + 1)]
-**Win32.class >> screenFactor: arg
-	arg ->screenFactor
+		
 **Win32.class >> pixelScale: arg
-	arg * screenFactor // 100!
+	arg * screenFactor, asInteger!
 
 **Win32.class >> foreground: hWnd
 	DL call: #SetForegroundWindow with: hWnd
@@ -111,11 +164,13 @@ hWndのウィンドウを再前面に表示しフォーカスする。
 	Win32.Rect new ->:result;
 	DL call: #GetWindowRect with: hWnd with: result ->:st;
 	st = 0 ifTrue: [self error: "Win32.class >> getWindowRect: failed"];
-	result!
+	result pixelScale!
+**Win32.class >> systemMetrics: arg
+	DL call: #GetSystemMetrics with: arg!
 **Win32.class >> cxscreen
-	self pixelScale: (DL call: #GetSystemMetrics with: 0 {SM_CXSCREEN})!
+	self pixelScale: (self systemMetrics: 0 {SM_CXSCREEN})!
 **Win32.class >> cyscreen
-	self pixelScale: (DL call: #GetSystemMetrics with: 1 {SM_CYSCREEN})!
+	self pixelScale: (self systemMetrics: 1 {SM_CYSCREEN})!
 **Win32.class >> sendInput: inputArg
 	DL call: #SendInput with: 1 with: inputArg with: 40
 **Win32.class >> sleep
@@ -190,9 +245,25 @@ Send the down arrow key event.
 	self sendInput: (Win32.Input new keyup: c)
 ****[man.m]
 *****#en
-Send the ctrl v key event.
+Send the Ctrl+V key event.
 *****#ja
 Ctrl+Vキーのイベントを送信する。
+
+***Win32.class >> ctrlshiftv
+	vkDict at: #shift ->:s;
+	vkDict at: #ctrl ->:c;
+	vkDict at: 'V' ->:v;
+	self sendInput: (Win32.Input new keydown: c);
+	self sendInput: (Win32.Input new keydown: s);
+	self sendInput: (Win32.Input new keydown: v);
+	self sendInput: (Win32.Input new keyup: v);
+	self sendInput: (Win32.Input new keyup: s);
+	self sendInput: (Win32.Input new keyup: c)
+****[man.m]
+*****#en
+Send the Ctrl+Shift+V key event.
+*****#ja
+Ctrl+Shift+Vキーのイベントを送信する。
 
 **Win32.class >> consoleWindow
 	--ref: https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/obtain-console-window-handle
@@ -210,5 +281,45 @@ Returns the handle value of the current console window.
 ****#ja
 現在のコンソールウィンドウのハンドル値を返す。
 
+**Win32.class >> dpi
+	DL call: #GetDpiForSystem!
+***[man.m]
+****#en
+Returns the display's DPI value.
+****#ja
+ディスプレイのDPI値を返す。
+**Win32.class >> workArea
+	Win32.Rect new ->:result;
+	DL call: #SystemParametersInfoA with: 0x30 {SPI_GETWORKAREA} with: 0 
+		with: result with: 0;
+	result!
+***[man.m]
+****#en
+Returns a Win32.Rect representing the desktop workspace rectangle based on the current DPI settings.
+****#ja
+現在のDPI認識に依存したデスクトップの作業領域の矩形をWin32.Rectとして返す。
+
+**Win32.class >> frameReserveHeight
+	self systemMetrics: 4 {SM_CYCAPTION},
+		+ (self systemMetrics: 33 {SM_CYFRAME}, * 2)
+		+ (self systemMetrics: 92 {SM_CXPADDEDBORDER})!
+***[man.m]
+****#en
+Returns the height of the area reserved by the system in a standard application window, excluding the client area.
+****#ja
+一般的なアプリケーションウィンドウでクライアント領域以外にシステムが確保する領域の高さを返す。
+
+**Win32.class >> dpiSystemAware
+	DL call: #SetThreadDpiAwarenessContext with: -2 {SYSTEM_AWARE}
+***[man.m]
+****#en
+Switch DPI recognition to System DPI.
+
+Note that applications are expected to recognize the DPI value and render correctly, and Windows will no longer scale the display.
+****#ja
+DPI認識をシステムDPIに切り替える。
+
+アプリケーションがDPI値を認識して適切に描画することを期待され、Windowsが画面拡大を行わなくなることに注意。
+
 *@
-	Win32.class new screenFactor: 125 ->Win32
+	Win32.class new ->Win32

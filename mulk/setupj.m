@@ -1,5 +1,5 @@
 building a miniml image file for Japanese
-$Id: mulk setupj.m 1598 2026-05-10 Sun 20:45:07 kt $
+$Id: mulk setupj.m 1663 2026-09-25 Fri 20:05:29 kt $
 #ja 日本語版最小構成のイメージファイルの構築
 
 *[man]
@@ -15,7 +15,7 @@ On DOS/Windows, you must change the character set of the system directory before
 .caption 書式
 	mulk -i base.mi 'Mulk load: "setupj.m", save: "mulk.mi"'
 .caption 説明
-日本語版の最少構成のイメージファイルを構築する。
+日本語版の最小構成のイメージファイルを構築する。
 
 Mulk.langをjaとし、DOS/Windowsでは文字コードセットがSJISとなる以外はsetup.mと同様。
 DOS/Windowsではシステムディレクトリの文字コードセットを変更しておく必要がある。

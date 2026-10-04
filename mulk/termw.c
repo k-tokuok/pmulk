@@ -1,6 +1,6 @@
 /*
 	terminal for windows.
-	$Id: mulk termw.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk termw.c 1656 2026-09-18 Fri 22:19:55 kt $
 */
 
 #include "std.h"
@@ -11,26 +11,36 @@
 
 #include <windows.h>
 
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 4
+#endif
+
 static int init_p=FALSE;
 
 static HANDLE console_in;
 static HANDLE console_out;
-static DWORD saved_mode;
+static DWORD saved_in_mode;
+static DWORD saved_out_mode;
 static struct cqueue cq;
 
 static void init(void)
 {
 	console_in=GetStdHandle(STD_INPUT_HANDLE);
-	console_out=GetStdHandle(STD_OUTPUT_HANDLE);
-	if(!GetConsoleMode(console_in,&saved_mode)) {
-		xerror("GetConsoleMode failed.");
+	if(!GetConsoleMode(console_in,&saved_in_mode)) {
+		xerror("GetConsoleMode(in) failed.");
 	}
+	console_out=GetStdHandle(STD_OUTPUT_HANDLE);
+	if(!GetConsoleMode(console_out,&saved_out_mode)) {
+		xerror("GetConsoleMode(out) failed.");
+	}
+
 	init_p=TRUE;
 }
 
-static void set_mode(DWORD mode)
+static void set_mode(DWORD in,DWORD out)
 {
-	if(!SetConsoleMode(console_in,mode)) xerror("SetConsoleMode failed.");
+	if(!SetConsoleMode(console_in,in)) xerror("SetConsoleMode(in) failed.");
+	if(!SetConsoleMode(console_out,out)) xerror("SetConsoleMode(out) failed.");
 }
 
 static void buffer_size(int *w,int *h)
@@ -41,18 +51,12 @@ static void buffer_size(int *w,int *h)
 	*h=i.srWindow.Bottom-i.srWindow.Top+1;
 }
 
-static void buffer_base(int *x,int *y)
-{
-	CONSOLE_SCREEN_BUFFER_INFO i;
-	GetConsoleScreenBufferInfo(console_out,&i);
-	*x=i.srWindow.Left; *y=i.srWindow.Top;
-}
-
 int term_start(void)
 {
 	int w,h;
 	if(!init_p) init();
-	set_mode(ENABLE_PROCESSED_INPUT);
+	set_mode(ENABLE_PROCESSED_INPUT,
+		saved_out_mode|ENABLE_VIRTUAL_TERMINAL_PROCESSING);
 	cqueue_reset(&cq);
 	buffer_size(&w,&h);
 	return coord(w,h);
@@ -60,7 +64,7 @@ int term_start(void)
 
 void term_finish(void)
 {
-	set_mode(saved_mode);
+	set_mode(saved_in_mode,saved_out_mode);
 }
 
 static void fetch(void)
@@ -109,24 +113,14 @@ void term_put(char *p,int size)
 
 void term_goto_xy(int x,int y)
 {
-	COORD c;
-	int bx,by;
-
-	buffer_base(&bx,&by);
-	c.X=bx+x; c.Y=by+y;
-	SetConsoleCursorPosition(console_out,c);
+	char buf[32];
+	int len;
+	len=sprintf(buf,"\x1b[%d;%dH",y+1,x+1);
+	term_put(buf,len);
 }
 
 void term_clear(void)
 {
-	int w,h,bx,by;
-	COORD c;
-	DWORD nwrite;
-	
-	buffer_base(&bx,&by);
-	buffer_size(&w,&h);
-	
-	c.X=bx; c.Y=by;
-	FillConsoleOutputCharacter(console_out,' ',w*h,c,&nwrite);
+	term_put("\x1b[2J",4);
 	term_goto_xy(0,0);
 }

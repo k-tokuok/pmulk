@@ -1,6 +1,6 @@
 /*
 	object memory.
-	$Id: mulk om.c 1525 2026-01-17 Sat 15:25:38 kt $
+	$Id: mulk om.c 1666 2026-10-02 Fri 10:31:42 kt $
 */
 
 #include "std.h"
@@ -32,7 +32,7 @@ int sint_p(object o)
 int sint_val(object o)
 {
 	xassert(sint_p(o));
-	return ((intptr_t)o)>>1;
+	return (int)(((intptr_t)o)>>1);
 }
 #endif
 

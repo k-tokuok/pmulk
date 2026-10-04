@@ -1,6 +1,6 @@
 #
 #	Makefile for Visual-C
-#	$Id: mulk vc.mak 1510 2026-01-02 Fri 21:21:13 kt $
+#	$Id: mulk vc.mak 1661 2026-09-23 Wed 07:33:04 kt $
 #
 #	nmake /fvc.mak [setup=setup.m]
 #
@@ -47,7 +47,7 @@ xc.lib: std.obj heap.obj xbarray.obj xctype.obj splay.obj xgetopt.obj log.obj \
 	lib /out:$@ $**
 
 mulk.exe: mulk.obj mulkprim.obj xc.lib
-	$(link)
+	$(link) 
 
 ib.exe: ib.obj ibprim.obj xc.lib
 	$(link)

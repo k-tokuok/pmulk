@@ -6,8 +6,8 @@ android {
         applicationId "com.github.k_tokuok.mulk"
         minSdkVersion 28
         targetSdkVersion 37
-        versionCode 111
-        versionName "260802-r1627"
+        versionCode 113
+        versionName "261002-r1667"
     }
     buildTypes {
         release {
@@ -25,7 +25,7 @@ android {
         targetCompatibility = 1.9
     }
 
-    ndkVersion = "27.3.13750724"
+    ndkVersion = "30.0.16248370"
     namespace = 'com.github.k_tokuok.mulk'
 }
 

@@ -1,6 +1,6 @@
 /*
 	interpreter.
-	$Id: mulk ip.c 1525 2026-01-17 Sat 15:25:38 kt $
+	$Id: mulk ip.c 1666 2026-10-02 Fri 10:31:42 kt $
 */
 
 #include "std.h"
@@ -591,10 +591,7 @@ static void xsend(int super_p,object sel,int narg)
 	rec=STACK(--sp);
 	if(super_p) {
 		cl=cur_method->method.belong_class->xclass.superclass;
-		if(cl==om_nil) {
-			send_error(rec,om_doesNotUnderstand,sel,narg,args);
-			return;
-		}
+		xassert(cl!=om_nil);
 	} else cl=om_class(rec);
 
 	m=find_method(cl,sel);

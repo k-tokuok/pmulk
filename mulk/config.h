@@ -1,6 +1,6 @@
 /*
 	configure.
-	$Id: mulk config.h 1553 2026-03-14 Sat 23:08:49 kt $
+	$Id: mulk config.h 1661 2026-09-23 Wed 07:33:04 kt $
 */
 
 /* archtecture and compiler */

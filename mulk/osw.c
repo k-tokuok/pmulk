@@ -1,6 +1,6 @@
 /*
 	windows dependent part.
-	$Id: mulk osw.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk osw.c 1661 2026-09-23 Wed 07:33:04 kt $
 */
 #include "std.h"
 #include <windows.h>
@@ -27,10 +27,12 @@ void os_intr_init(void)
 
 double os_floattime(void)
 {
-	SYSTEMTIME st;
 	FILETIME ft;
-	GetSystemTime(&st);
-	SystemTimeToFileTime(&st,&ft);
+#if defined(_WIN32_WINNT)&&(_WIN32_WINNT>=0x0602)
+	GetSystemTimePreciseAsFileTime(&ft);
+#else
+	GetSystemTimeAsFileTime(&ft);
+#endif
 	return (((uint64_t)ft.dwHighDateTime<<32)|ft.dwLowDateTime)/1.0e7
 		-11644473600;
 }

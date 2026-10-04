@@ -1,5 +1,5 @@
-;Mulk package pmulk (1641)
-;2026-09-01 Tue 19:22:13
+;Mulk package pmulk (1669)
+;2026-10-04 Sun 20:29:57
 os.c,1433,vm
 xconsole.h,1433,vm
 touch.m,1433,pw,tool
@@ -26,14 +26,15 @@ ir.h,1433,vm
 formath.m,1433,tool
 repl.m,1610,tool
 format.m,1433,pw,tool
-base.m,1604,pws,lib
+base.m,1666,pws,lib
 numlnwr.m,1549,pw,lib
 detab.m,1433,pw,tool
 fbdata.m,1433,pw,lib
-om.c,1525,vm
+om.c,1666,vm
 ctrw.m,1591,pw,lib
 edict.m,1433,pw,ja,tool
 mtrhk.d,1433,pw,lib,ja
+classut.m,1668,tool
 fbdatab.m,1433,lib
 ip.h,1510,vm
 cal.m,1433,pw,tool
@@ -42,7 +43,7 @@ multicol.m,1559,pw,mulka0,tool
 grok.m,1524,tool
 cp.m,1433,pw,mulka0,tool
 diff.m,1448,pw,tool
-skkchunk.d,1641,pw,ja,tool
+skkchunk.d,1665,pw,ja,tool
 random.m,1433,pw,lib,mulka0
 mingw.mak,1433,vm
 point.m,1433,lib
@@ -58,7 +59,7 @@ xorshift.m,1433,pw,lib,mulka0
 term.c,1433,vm
 zip.m,1433,pw,mulka0,tool
 primlist.c,1433,vm
-vc.mak,1510,vm
+vc.mak,1661,vm
 uniq.m,1433,pw,tool
 bg.m,1592,pw,tool
 term.m,1634,pw,lib
@@ -66,7 +67,7 @@ cqueue.c,1433,vm
 bagels.m,1630,game
 zlib.m,1433,pw,lib,mulka0
 ls.m,1433,pw,mulka0,tool
-wb.m,1620,pw,tool
+wb.m,1648,pw,tool
 wordc.m,1433,pw,tool
 script.m,1433,pw,tool
 ar.m,1433,pw,tool
@@ -106,8 +107,8 @@ urlenc.m,1433,lib
 wcbuild.m,1433,pw,lib
 sconsole.m,1433,pw,lib
 deff.m,1433,pw,tool
-setupj.m,1598,vm
-config.h,1553,vm
+setupj.m,1663,vm
+config.h,1661,vm
 oauthlr.c,1433,vm
 sleep.m,1433,tool
 tr.m,1433,pw,tool
@@ -130,19 +131,20 @@ viewx.c,1433,vm
 pi.m,1433,pw,lib,mulka0
 debug.m,1518,tool
 view.m,1635,pw,lib
+bc.mak,1433,vm
 log.h,1433,vm
 xwchar.c,1433,vm
 ed.m,1433,pw,mulka0,tool
 c-view.m,1433,pw,lib
 omd.h,1433,vm
 splay.h,1433,vm
-termw.c,1433,vm
+termw.c,1656,vm
 pp.m,1593,tool
 viewp.m,1433,pw,lib
 unittest.m,1592,tool
 skkut.m,1505,pw,ja,tool
 diffdir.m,1553,pw,tool
-package.m,1628,pw,tool
+package.m,1661,pw,tool
 addxc.c,1433,vm
 man.m,1471,pw,tool
 gtrans.m,1618,tool
@@ -153,7 +155,7 @@ lightout.m,1629,game
 col.m,1433,pw,tool
 fold.m,1433,pw,tool
 iqueue.c,1433,vm
-lpint.c,1433,vm
+lpint.c,1666,vm
 bytec.m,1433,pw,tool
 mtrrk.d,1433,ja,lib
 gres.m,1433,pw,tool
@@ -183,16 +185,16 @@ hra.m,1596,lib,android,mulka0
 make.d,1433,vm
 inst.h,1433,vm
 bzip2.m,1433,tool
-ip.c,1525,vm
+ip.c,1666,vm
 std.c,1433,vm
 git.m,1604,pw,tool
 intro.mm,1529,pw,etc
-packwin.m,1607,tool
-gemini.m,1618,pw,tool
+packwin.m,1667,tool
+gemini.m,1649,pw,tool
 clean.m,1433,pw,tool
 os.h,1433,vm
 clipw.m,1433,pw,lib
-win32.m,1590,pw,lib
+win32.m,1669,pw,lib
 robot.m,1630,game
 packzip.m,1433,tool
 pagewr.m,1433,pw,lib,mulka0
@@ -224,14 +226,14 @@ pf.h,1433,vm
 mtoib.c,1433,vm
 dtrans.m,1618,pw,tool
 vkey.c,1433,vm
-osw.c,1433,vm
+osw.c,1661,vm
 mkdir.m,1433,pw,mulka0,tool
 set.m,1608,pw,tool
 hidecnsl.m,1590,pw,tool
 pfd.c,1433,vm,dos
 mv.m,1433,pw,mulka0,tool
 deflate.m,1433,tool
-cli.m,1611,pw,tool
+cli.m,1656,pw,tool
 omd.c,1433,vm
 crypt.m,1433,tool
 xbarray.c,1433,vm
@@ -255,7 +257,7 @@ vkey.h,1433,vm
 skkrk.d,1433,pw,ja,tool
 traitc.m,1433,pw,lib
 tail.m,1433,pw,tool
-vieww.c,1433,vm
+vieww.c,1662,vm
 setup.m,1452,vm
 aichat.m,1618,pw,tool
 wcarray.m,1433,pw,lib
@@ -277,8 +279,8 @@ h.m,1544,pw,tool
 xctype.h,1433,vm
 charc.m,1433,pw,tool
 more.m,1433,pw,mulka0,tool
-xgetopt.c,1433,vm
 mulk.c,1433,vm
+xgetopt.c,1433,vm
 randgen.m,1433,pw,lib,mulka0
 table.m,1629,pw,tool
 log.c,1433,vm
@@ -288,6 +290,7 @@ clipm.m,1433,lib
 regexp.m,1433,pw,lib,mulka0
 terms.c,1433,vm
 termu.c,1433,vm
+viewopen.m,1669,pw,tool
 ctr.m,1433,pw,mulka0,tool
 ib.c,1433,vm
 update.m,1597,pw,mulka0,tool
@@ -296,7 +299,7 @@ pfs.m,1433,lib
 jpeg.m,1621,lib
 splay.c,1433,vm
 gatrans.m,1616,tool
-package.d,1641,pw,tool
+package.d,1669,pw,tool
 dump.m,1433,pw,tool
 console.m,1433,pw,lib
 std.h,1433,vm

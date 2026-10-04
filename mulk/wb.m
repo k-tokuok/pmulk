@@ -1,5 +1,5 @@
 text editor
-$Id: mulk wb.m 1620 2026-07-01 Wed 06:22:24 kt $
+$Id: mulk wb.m 1648 2026-09-11 Fri 20:48:43 kt $
 #ja テキストエディタ
 
 *[man]
@@ -2252,7 +2252,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	rd removeLastNewline;
 	self at: cursor insert: (rd seek: 0, contentBytes)
 ***Wb.class >> errorInsertPos: ex
-	ex memberOf?: MethodCompiler.Error, ifFalse: [startPos!];
+	ex memberOf?: Loader.Error, ifFalse: [startPos!];
 	ex file notNil? ifTrue: [startPos!];
 	buffer lineHead: startPos ->:cadet;
 	ex lineNo - 1 timesRepeat:

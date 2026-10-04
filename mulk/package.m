@@ -1,5 +1,5 @@
 copy and manage Mulk packages
-$Id: mulk package.m 1628 2026-08-06 Thu 21:59:14 kt $
+$Id: mulk package.m 1661 2026-09-23 Wed 07:33:04 kt $
 #ja Mulkパッケージのコピー及び管理
 
 *[man]
@@ -233,7 +233,7 @@ The package expression specifies the target of the copy operation and the conver
 		Out putLn: f file name]] pipe: filter to: Out
 ***Cmd.package >> sysfiles
 	"ls " + (sysDir 
-		+ "(?*.([chmdl]|txt|mak|m[cm]|ott|dotx|p4)|makefile)")
+		+ "(?*.([chmdl]|txt|mak|m[cm]|ott|dotx)|makefile)")
 			quotedPath,
 		runCmd	
 ***Cmd.package >> main.sysfiles: args

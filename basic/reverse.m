@@ -1,9 +1,9 @@
 arrange a list of number
-$Id: mulk/basic reverseb.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic reverse.m 1644 2026-09-04 Fri 20:54:14 kt $
 
 *[man]
 .caption SYNOPSIS
-	reverseb
+	reverse
 .caption DESCRIPTION
 The game of REVERSE requires you to arrange a list of numbers in numerical order from left to right.
 To move, you tell the computer how many numbers (counting from the left) to reverse.
@@ -16,11 +16,11 @@ Peter Sessions, People's Computer Company.
 
 *entry.@
 	Mulk import: "basic";
-	Object addSubclass: #Cmd.reverseb
-**Cmd.reverseb >> main: args
-	Basic new breakFor run: #Cmd.reverseb.source
+	Object addSubclass: #Cmd.reverse
+**Cmd.reverse >> main: args
+	Basic new breakFor run: #Cmd.reverse.source
 	
-*->Cmd.reverseb.source
+*->Cmd.reverse.source
 10 PRINT TAB(32);"REVERSE"
 20 PRINT TAB(15);"CREATIVE COMPUTING  MORRISTOWN, NEW JERSEY"
 30 PRINT:PRINT:PRINT
