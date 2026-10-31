@@ -1,5 +1,5 @@
 manual
-$Id: mulk man.m 1471 2025-08-31 Sun 21:19:45 kt $
+$Id: mulk man.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja マニュアル
 
 *[man]
@@ -108,9 +108,6 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 .summary format
 .summary regexp
 .summary package
-
-*import.@
-	Mulk import: #("optparse")
 
 *ManualSummaryGenerator class.@
 	Object addSubclass: #ManualSummaryGenerator instanceVars:

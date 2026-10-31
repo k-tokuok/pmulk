@@ -1,5 +1,5 @@
 fast move files
-$Id: mulk fmv.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk fmv.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ファイルの高速移動
 
 *[man]
@@ -30,7 +30,6 @@ SRCが省略された場合は標準入力からSRCのリストを取得する�
 	v -- 処理を詳細に表示する。
 
 *fmv tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.fmv instanceVars: "verbose?"
 	
 **Mulk.hostOS = #windows >

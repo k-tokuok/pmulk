@@ -1,5 +1,5 @@
 find directory differences
-$Id: mulk diffdir.m 1553 2026-03-14 Sat 23:08:49 kt $
+$Id: mulk diffdir.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ディレクトリの差分を求める
 
 *[man]
@@ -42,7 +42,6 @@ For files that exist in both directories but have different contents, the diff r
 .summary diff
 
 *diffdir tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.diffdir instanceVars: "dir1top recur? diff?"
 **Cmd.diffdir >> diff: fn dir1: dir1 dir2: dir2
 	dir1 + fn ->:f1;

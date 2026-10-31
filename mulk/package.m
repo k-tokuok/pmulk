@@ -1,5 +1,5 @@
 copy and manage Mulk packages
-$Id: mulk package.m 1661 2026-09-23 Wed 07:33:04 kt $
+$Id: mulk package.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja Mulkパッケージのコピー及び管理
 
 *[man]
@@ -88,7 +88,7 @@ The package expression specifies the target of the copy operation and the conver
 	package.d -- csv形式でシステムファイル名とリビジョン番号(不明なら*)、その後にラベルが書かれたファイル。
 .summary ctr
 *import.@
-	Mulk import: #("csvrd" "optparse" "tempfile")
+	Mulk import: #("csvrd" "tempfile")
 
 *Package.File class.@
 	Object addSubclass: #Package.File instanceVars: 

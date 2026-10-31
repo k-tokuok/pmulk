@@ -1,6 +1,6 @@
 /*
 	instruction.
-	$Id: mulk inst.h 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk inst.h 1685 2026-10-22 Thu 17:20:41 kt $
 */
 
 /* basic instructions */
@@ -18,9 +18,9 @@
 #define 	RETURN_INST 10
 #define		DUP_INST 11
 
-#define SEND_INST 1 /* 1_narg,selector */
-#define SEND_SUPER_INST 2 /* 2_narg,selector */
-#define BLOCK_INST 3 /* 3_narg,size */
+#define SEND_INST 1 /* 1_argc,selector */
+#define SEND_SUPER_INST 2 /* 2_argc,selector */
+#define BLOCK_INST 3 /* 3_argc,size */
 
 /* extend instructions */
 #define EXT_INST 4

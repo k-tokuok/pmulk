@@ -1,5 +1,5 @@
 count repeated lines
-$Id: mulk repeatc.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk repeatc.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 反復している行を数える
 *[man]
 **#en
@@ -35,7 +35,7 @@ Input from the standard input line by line, and output the number of line repeti
 	self count: count line: p
 	
 *repeatc tool.@
-	Mulk import: #("optparse" "numlnwr");
+	Mulk import: "numlnwr";
 	RepeatCounter addSubclass: #Cmd.repeatc instanceVars: "wr"
 **Cmd.repeatc >> count: countArg line: lineArg
 	wr put: countArg and: lineArg

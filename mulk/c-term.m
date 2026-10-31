@@ -1,5 +1,5 @@
 console for character terminal (Console.term class)
-$Id: mulk c-term.m 1633 2026-08-16 Sun 20:52:03 kt $
+$Id: mulk c-term.m 1673 2026-10-10 Sat 21:08:59 kt $
 #ja キャラクタ端末用コンソール (Console.term class)
 
 *[man]
@@ -60,9 +60,17 @@ Console that supports cursor motion on character terminals.
 		false ->reposition?]
 **Console.term >> rawPutChar: ch
 	self moveCursor;
-	Term put: ch;
-	tCurX + ch width ->tCurX;
-	Term repositionForWideChar? and: [ch kindOf?: WideChar] ->reposition?
+	ch width ->:w;
+	Term inaccurateWideCharWidth? and: [ch kindOf?: WideChar], 
+		ifTrue:
+			[w timesRepeat: [Term put: ' '];
+			Term gotoX: curX Y: curY;
+			Term put: ch;
+			tCurX + w ->tCurX;
+			true ->reposition?]
+		ifFalse:
+			[Term put: ch;
+			tCurX + w ->tCurX]
 **Console.term >> rawClear
 	Term clear;
 	0 ->tCurX ->tCurY

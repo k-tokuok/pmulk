@@ -1,5 +1,5 @@
 count files
-$Id: mulk filec.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk filec.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ファイルを数える
 
 *[man]
@@ -25,7 +25,7 @@ If there are directories under the specified directory, those directories are al
 	w WIDTH -- ファイル数の桁数を指定する。省略時は7が指定されたものと見做す。
 	
 *filec tool.@
-	Mulk import: #("optparse" "numlnwr");
+	Mulk import: "numlnwr";
 	Object addSubclass: #Cmd.filec instanceVars: "rootDir writer"
 **Cmd.filec >> sweep: dir
 	0 ->:count;

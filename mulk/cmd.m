@@ -1,5 +1,5 @@
 command interpreter
-$Id: mulk cmd.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk cmd.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja コマンドインタプリタ
 
 *[man]
@@ -8,36 +8,55 @@ $Id: mulk cmd.m 1433 2025-06-03 Tue 21:15:38 kt $
 	cmd [SCRIPT]
 .caption DESCRIPTION
 Read a Unix-like command line from standard input and execute it.
-
 If a SCRIPT is specified, read from the SCRIPT file.
-Command line descriptions correspond to comments (#), redirects (<, <<,>, >>), pipes (|), and sequential execution (;).
-The description is interpreted as a sequence of tokens separated by white space, with the first token as the command name and the rest as arguments.
-Redirection, pipe, and sequential execution specification must be at the beginning of the token.
-If a token begins with a quotation mark (', ", `), the subsequent quotation marks are considered as one token, excluding the quotation marks.
-The backslash character (\) is passed as an argument to the command.
 
-The command is a class called Cmd.<command name> and needs to have a main: method.
-When the command is executed, an instance of the class is constructed, standard input/output (In, Out) is set based on redirection and pipe specification, and main: is started with the argument as an array of character strings.
 
-If there is no class, the system module with the command name is automatically imported.
+Command-line expressions support comments (#), redirection (<, <<, >, >>), pipes (|), and sequential execution (;).
+These are interpreted as a sequence of tokens separated by whitespace, with the first token treated as the command name and the remaining tokens as arguments.
+Redirection, pipes, and sequential execution specifications must appear at the beginning of a token.
+If a token begins with a quote character (', ", `), the portion of the token up to the next matching quote character excluding the quote characters themselves is treated as a single token.
+Any characters other than quotation marks including the backslash (\) are passed to the command as arguments exactly as they are.
+Variables and wildcards are not expanded.
 
-Subcommand names can be specified by separating the command name with ".".
-In this case, the main.<subcommand name>: method is executed instead of the main: method.
+Commands may have options.
+These are command arguments that begin with a '-'; each character represents a single function, and multiple functions can be specified at once.
+Some options have option arguments, which are specified as a subsequent string or as the next argument.
+Command arguments that are not options, or arguments following '--', are not considered options even if they begin with a '-'.
+
+Many commands that handle files allow you to omit arguments or accept a list of files from standard input using specific options, so you can use the output of 'ls' piped into the command to serve as a substitute for wildcards.
+
+A command is a class named "Cmd.CommandName" and must have a `main:` method.
+When a command is executed, an instance of that class is created, standard input and output (In, Out) are configured based on redirection and pipe specifications, and the `main:` method is called with the arguments passed as an array of strings.
+
+If no class is specified, the system module with the command name is automatically imported.
+
+You can specify a subcommand name by following the command name with a "." to separate it.
+In this case, the "main.subcommand-name:" method is executed instead of the "main:" method.
 .caption SEE ALSO
 .summary icmd
+.summary pipe
+.summary optparse
+
 **#ja
 .caption 書式
 	cmd [スクリプト]
 .caption 説明
 標準入力からUnix-likeなコマンド行を読み込み、実行する。
-
 スクリプトが指定された場合は、スクリプトファイルから読み込みを行う。
 
 コマンド行記述はコメント(#)、リダイレクト(<, <<, >, >>)、パイプ(|)及び逐次実行(;)に対応する。
-記述は空白で区切られたトークン列として解釈され、最初のトークンがコマンド名、それ以外が引数として解釈される。
+これは空白で区切られたトークン列として解釈され、最初のトークンがコマンド名、それ以外が引数として解釈される。
 リダイレクト、パイプ、逐次実行指定はトークンの先頭に無くてはならない。
 トークンの先頭が引用符(', ", `)の場合は後続の対応する引用符までを、引用符を除いた上で一つのトークンと見做す。
-バックスラッシュ文字(\)はそのまま引数としてコマンドに渡される。
+引用符以外の文字はバックスラッシュ(\)を含めてそのまま引数としてコマンドに渡される。
+変数やワイルドカードの引数展開は行われない。
+
+コマンドはオプションを持つ場合がある。
+これは'-'で始まるコマンド引数で、一つの文字で一つの機能を表し、一度に複数の機能を指定出来る。
+オプション引数を持つオプションがあり、これは後続の文字列あるいは次の引数として指定する。
+オプションで無いコマンド引数や'--'の後の引数は'-'で始まっていてもオプションとはみなされない。
+
+ファイルを扱うコマンドの多くは引数を省略したり特定のオプションでファイル列を標準入力から受けとることが出来、lsの出力をパイプで入力することでワイルドカードを代替できる。
 
 コマンドは"Cmd.コマンド名"と言うクラスで、main:メソッドを持つ必要がある。
 コマンドを実行すると当該クラスのインスタンスを構築し、標準入出力(In, Out)をリダイレクト及びパイプ指定に基いて設定、引数を文字列のArrayとしてmain:を起動する。
@@ -48,6 +67,8 @@ In this case, the main.<subcommand name>: method is executed instead of the main
 この場合、"main:"メソッドの代わりに"main.副コマンド名:"メソッドが実行される。
 .caption 関連項目
 .summary icmd
+.summary pipe
+.summary optparse
 
 *Cmd.Reader class.@
 	AheadReader addSubclass: #Cmd.Reader
@@ -73,7 +94,7 @@ If this exception is raised while executing a command, the command is terminated
 コマンドを実行中にこの例外を起こすと、コマンドを終了させ後続の処理を続行する。
 
 *cmd tool.@
-	Mulk import: "pipe";
+	Mulk import: #("pipe" "optparse");
 	Object addSubclass: #Cmd.cmd instanceVars: "reader"
 **Cmd.cmd >> exec: cmd args: args
 	cmd indexOf: '.' ->:dotpos, nil?

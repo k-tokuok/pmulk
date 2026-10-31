@@ -1,5 +1,5 @@
 parse command line options (OptionParser class)
-$Id: mulk optparse.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk optparse.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja コマンドラインオプションを解釈する (OptionParser class)
 
 *[man]
@@ -9,27 +9,11 @@ A parser class for Unix-like command line options.
 
 .hierarchy OptionParser
 
-Options are command arguments that begin with a '-' character, and each character represents a function.
-Therefore, you can specify multiple functions with one argument.
-
-Some options have option arguments, in which case the string following the command argument becomes the option argument.
-If there is no following string, the next command argument becomes an option argument.
-
-If a command argument that is not an option or '--' is specified, it is considered that the command line option has been specified, and the subsequent command argument is not considered an option even if it begins with a '-' character.
-
 **#ja
 .caption 説明
 Unix-likeなコマンドラインオプションのパーサ。
 
 .hierarchy OptionParser
-
-オプションは'-'文字で始まるコマンド引数で、一つの文字で一つの機能を表わす。
-従って一つの引数で複数の機能を指定する事が出来る。
-
-オプションはオプション引数を持つものがあり、その場合はコマンド引数の後続の文字列がオプション引数となる。
-後続の文字列が無い場合は次のコマンド引数がオプション引数となる。
-
-オプションで無いコマンド引数や'--'が指定されるとコマンドラインオプションの指定が終了したと見做し、その後のコマンド引数は'-'文字で始まっていてもオプションとは見做されない。
 
 *OptionParser class.@
 	Object addSubclass: #OptionParser instanceVars: "dict"

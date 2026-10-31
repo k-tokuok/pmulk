@@ -1,5 +1,5 @@
 read-eval-print loop
-$Id: mulk repl.m 1610 2026-06-08 Mon 20:58:54 kt $
+$Id: mulk repl.m 1685 2026-10-22 Thu 17:20:41 kt $
 #ja
 
 *[man]
@@ -56,7 +56,7 @@ EOFか'!'のみの行を入力すると終了する。
 	Repl.Parser new init: readerArg, belongClass: belongClassArg, 
 		replVars: replVarsArg ->parser;
 	#_ ->selector;
-	0 ->argCount;
+	0 ->argc;
 	self compileMain!
 	
 *Object >> repl

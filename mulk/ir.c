@@ -1,6 +1,6 @@
 /*
 	image reader.
-	$Id: mulk ir.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk ir.c 1685 2026-10-22 Thu 17:20:41 kt $
 */
 
 #include "std.h"
@@ -241,7 +241,8 @@ void ir(char *mem_arg)
 	om_value=om_table.elt[27];
 	om_at_put=om_table.elt[28];
 	om_byteAt=om_table.elt[29];
-	om_breaksp=om_table.elt[30];
+	om_not=om_table.elt[30];
+	om_breaksp=om_table.elt[31];
 	
 	heap_free(&reloc_heap);
 	xassert(om_table.size==last_id);		

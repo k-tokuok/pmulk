@@ -1,5 +1,5 @@
 update of identification information
-$Id: mulk updateid.m 1443 2025-06-12 Thu 20:57:44 kt $
+$Id: mulk updateid.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 識別情報の更新
 
 *[man]
@@ -41,7 +41,6 @@ The directory containing ".git" is assumed to be the top directory of the system
 	c -- gitの前回commitから更新されたファイルを対象とする。
 
 *updateid tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.updateid
 		instanceVars: "buf endPos system root rev date author"
 **Cmd.updateid >> match?: pos

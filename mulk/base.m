@@ -1,5 +1,5 @@
 base class library
-$Id: mulk base.m 1666 2026-10-02 Fri 10:31:42 kt $
+$Id: mulk base.m 1697 2026-10-31 Sat 20:45:35 kt $
 #ja 基盤クラスライブラリ
 
 *[man]
@@ -209,7 +209,10 @@ Returns true of the receiver is not nil.
 	self assert: (nil notNil?) not
 	
 ****Object >> kindOf?: classArg
-	self class hierarchies anySatisfy?: [:cl cl = classArg]!
+	self class ->:cl;
+	[cl = classArg ifTrue: [true!];
+	cl superclass ->cl, nil?] whileFalse;
+	false!
 *****[man.m]
 ******#en
 Returns true if the receiver is an instance of classArg or its subclass.
@@ -1281,25 +1284,27 @@ Close all file streams.
 ***Method >> bytecodeAt: posArg put: valArg
 	$method_bytecodeAt_put
 ***Method >> bytecodeSize
-	bytecodeSize!
+	bytecodeSize & 0xfff {om.h:METHOD_BYTECODE_SIZE_MASK}!
 ***Method >> serializeTo: writerArg
 	super serializeTo: writerArg;
-	bytecodeSize timesDo: [:i writerArg putByte: (self bytecodeAt: i)]
-***Method >> initSelector: selectorArg argCount: argCountArg 
+	self bytecodeSize timesDo: [:i writerArg putByte: (self bytecodeAt: i)]
+***Method >> initSelector: selectorArg argc: argcArg 
 		belongClass: belongClassArg primCode: primCodeArg
 		extTempSize: extTempSizeArg contextSize: contextSizeArg
-		bytecode: bytecodeArg literal: literalArg
+		bytecode: bytecodeArg literal: literalArg nmid: nmidArg
 	selectorArg ->selector;
 	belongClassArg ->belongClass;
-	bytecodeArg size ->bytecodeSize;
 	--see om.h
-	argCountArg | (extTempSizeArg << 4) | (contextSizeArg << 12) 
+	argcArg | (extTempSizeArg << 4) | (contextSizeArg << 12) 
 		| (primCodeArg << 20) ->attr;
+	nmidArg  = 0 ifTrue: [bytecodeArg size] ifFalse: [nmidArg << 12]
+		->bytecodeSize;
 
 	literalArg size timesDo: 
 		[:li self basicAt: li + 4 put: (literalArg at: li)];
-	bytecodeArg size timesDo: 
-		[:bi self bytecodeAt: bi put: (bytecodeArg at: bi)]
+	nmidArg = 0 ifTrue:
+		[bytecodeArg size timesDo: 
+			[:bi self bytecodeAt: bi put: (bytecodeArg at: bi)]]
 ***Method >> belongClass
 	belongClass!
 ****[test.m]
@@ -1323,8 +1328,17 @@ Close all file streams.
 ****[test.m]
 	self assert: m describe = "aMethod(Test.A >> a:)"
 	
-***Method >> nargs
+***Method >> argc
 	attr & 0xf!
+**Method >> extTempSize
+	attr >> 4 & 0xff!
+**Method >> primCode
+	attr >> 20!
+
+**Method >> literalSize
+	self basicSize - 4!
+**Method >> literalAt: ix
+	self basicAt: ix + 4!
 	
 **AbstractContext class.#
 	class AbstractContext Object : method;
@@ -1345,16 +1359,16 @@ Close all file streams.
 				i + 1 ->i]]
 		ifFalse:
 			[writerArg put: ' ', put: selector;
-			method nargs = 1, ifTrue:
+			method argc = 1, ifTrue:
 				[writerArg put: ' ';
 				self varAt: 1, describeOn: writerArg]]
 ***AbstractContext >> describeOn: writerArg
 	self describeWithPrintOn: writerArg
 	
 **Context class.#
-	class Context AbstractContext : sp {localVars};
+	class Context AbstractContext : sp ep {localVars};
 ***Context >> varAt: ixArg
-	self basicAt: ixArg + 2!
+	self basicAt: ixArg + 3!
 
 **StackContext class.#
 	class StackContext AbstractContext : process fp;
@@ -1367,7 +1381,7 @@ Close all file streams.
 		
 **Block class.#
 	class Block Object :
-		context narg start;
+		context argc start;
 	
 ***[man.c]
 ****#en
@@ -1643,14 +1657,10 @@ In principle, this exception is not caught and terminates the Mulk system itself
 **Process class.#
 	class Process Object :
 		context method ip
-		stack sp spUsed spMax fp
+		stack sp spMax fp
 		exceptionHandlers interruptBlock;
 ***Process >> resumesp: spArg
 	$process_resumesp
-***Process >> basicStart: selectorArg
-	$process_basicStart
-***Process >> basicSwitch
-	$process_basicSwitch
 ***Process >> initExceptionHandlers
 	Ring new ->exceptionHandlers
 ***Process >> addExceptionHandler: classArg do: blockArg
@@ -1680,6 +1690,9 @@ In principle, this exception is not caught and terminates the Mulk system itself
 	[p >= 3] whileTrue:
 		[stack at: p - 1, memberOf?: Context, ifTrue: [p - 1 ->p];
 		stack at: p - 2 ->:np;
+		np kindOf?: Integer, and: [np < p], ifFalse:
+			[--illegal stack, return collected result
+			result!];
 		stack at: p - 3 ->:cx, memberOf?: Context,
 			ifTrue: [result addLast: cx]
 			ifFalse:
@@ -1699,7 +1712,8 @@ In principle, this exception is not caught and terminates the Mulk system itself
 	-- code = ip_trap_code : see ip.h
 	codeArg = 1 ifTrue: [self interrupt];
 	codeArg = 2 ifTrue: [Mulk quit];
-	self resumesp: curSpArg
+	-- if sp is nil, trap from compiled bytecode, not save context.
+	curSpArg notNil? ifTrue: [self resumesp: curSpArg]
 
 **Global variables.
 ***GlobalVar class.#
@@ -3361,8 +3375,9 @@ Wide characters are treated as printable characters that are neither blank nor a
 				ifFalse:
 					[code & 0x7000000 >> 6 + (code & 0x3f0000 >> 4)
 						+ (code & 0x3f00 >> 2) + (code & 0x3f)]] ->:uc;
+	uc < 0x80 ifTrue: [1!]; --for non-unicode char case.
 	--0x80 - 0x2e7f, refer VL Gothic regular font glyph width (see ucwidth.m)
-	uc <= 0x2e7f ifTrue:
+	uc < 0x2e80 ifTrue:
 		[#[
 			{0080} 0x00 0x00 0x00 0x00 0x8c 0x99 0xf3 0x09
 			{00c0} 0x00 0x00 0x80 0x00 0x00 0x00 0x80 0x00
@@ -3551,7 +3566,7 @@ Wide characters are treated as printable characters that are neither blank nor a
 		uc - 0x80 ->:off;
 		bmp at: (off // 8), & (1 << (off % 8)) = 0 ifTrue: [1] ifFalse: [2]!];
 	--0x2e80-0x4bdf CJK RADICAL REPEAT..CJK Unified Ideographs Extension A
-	uc <= 0x4bdf ifTrue: [2!];
+	uc < 0x4be0 ifTrue: [2!];
 	--0x4e00 - 0x9fff -- CJK Unified Ideographs
 	uc between: 0x4e00 and: 0x9fff, ifTrue: [2!];
 	--0xf900 - 0xfaff -- CJK Compatibility Ideographs
@@ -3561,8 +3576,8 @@ Wide characters are treated as printable characters that are neither blank nor a
 	uc between: 0xff01 and: 0xff60, ifTrue: [2!];
 	--0xffe0 - 0xffe6 FULLWIDTH CENT SIGN..FULLWIDTH WON SIGN
 	uc between: 0xffe0 and: 0xff01, ifTrue: [2!];
-	--0x20000 - 0x33479-- CJK Unified Ideographs Extension B-J
-	uc between: 0x20000 and: 0x33479, ifTrue: [2!];
+	--0x10000 - 0x3ffff -- SMP..TIP
+	uc between: 0x10000 and: 0x3ffff, ifTrue: [2!];
 	
 	1!
 *****#ja
@@ -8035,7 +8050,9 @@ Skip '*' in the outline line from the beginning of the block.
 区画の先頭から、アウトライン行の'*'を読み飛ばす。
 
 *Utilities.
-**MethodCompiler.
+**MethodCompiler.#
+	singleton Dictionary Kernel.primitives;
+	singleton Dictionary Kernel.nativeMethods;
 ***Loader.Error class.#
 	class Loader.Error Error : lineNo file;
 ****Loader.Error >> lineNo: lineNoArg file: fileArg
@@ -8142,8 +8159,6 @@ Skip '*' in the outline line from the beginning of the block.
 ***MethodCompiler.Parser class.#
 	class MethodCompiler.Parser Object :
 		lexer next belongClass selector localVars instanceVars primCode;
-
-	singleton Dictionary MethodCompiler.primitiveTable;
 ****MethodCompiler.Parser >> error: messageArg
 	lexer error: messageArg
 ****MethodCompiler.Parser >> addVarCheck: name
@@ -8341,7 +8356,7 @@ Skip '*' in the outline line from the beginning of the block.
 	result!
 *****MethodCompiler.Parser >> parseBody
 	self next?: #special, ifTrue:
-		[MethodCompiler.primitiveTable at: self scan
+		[Kernel.primitives at: self scan
 			ifAbsent: [self error: "illegal primitive"] ->primCode;
 		self next?: #eof, ifTrue: [nil!]];
 
@@ -8393,15 +8408,15 @@ Skip '*' in the outline line from the beginning of the block.
 ****MethodCompiler.Optimizer >> init: object?arg
 	object?arg ->object?
 ****MethodCompiler.Optimizer >> unblock: tr
-	-- (#block argpos argcount stmt...)
+	-- (#block argpos argc stmt...)
 	tr cdddar!
-****MethodCompiler.Optimizer >> blockArgCount: block mustBe: argc for: msg
-	-- block = (#block argpos argcount stmt)
+****MethodCompiler.Optimizer >> blockArgc: block mustBe: argc for: msg
+	-- block = (#block argpos argc stmt)
 	block cddar <> argc ifTrue: [self error: "illegal block for " + msg]
 ****MethodCompiler.Optimizer >> convertLoop: tr
-	-- (#send #loop (#block argpos argcount stmt))
+	-- (#send #loop (#block argpos argc stmt))
 	tr cddr ->:stmts;
-	self blockArgCount: stmts car mustBe: 0 for: tr cdar;
+	self blockArgc: stmts car mustBe: 0 for: tr cdar;
 
 	tr car: #inline;
 	stmts car: (self unblock: stmts car)
@@ -8411,8 +8426,8 @@ Skip '*' in the outline line from the beginning of the block.
 	-- (#send #ifTrue:ifFalse: stmts...) ...
 	tr cdar ->:selector;
 	tr cddr ->:stmts;
-	self blockArgCount: stmts cdar mustBe: 0 for: selector;
-	self blockArgCount: stmts cddar mustBe: 0 for: selector;
+	self blockArgc: stmts cdar mustBe: 0 for: selector;
+	self blockArgc: stmts cddar mustBe: 0 for: selector;
 
 	stmts car ->:cond;
 	self literal?: cond, ifTrue:
@@ -8428,7 +8443,7 @@ Skip '*' in the outline line from the beginning of the block.
 	-- (#send selector stmts...) ...
 	tr cdar ->:selector;
 	tr cddr ->:stmts;
-	self blockArgCount: stmts cdar mustBe: 0 for: selector;
+	self blockArgc: stmts cdar mustBe: 0 for: selector;
 
 	selector = #ifTrue: or: [selector = #and:],
 		ifTrue: [#ifTrue: ->selector]
@@ -8451,16 +8466,22 @@ Skip '*' in the outline line from the beginning of the block.
 ****MethodCompiler.Optimizer >> convertWhile: tr
 	tr cdar ->:selector;
 	tr cddr ->:stmts;
-	self blockArgCount: stmts car mustBe: 0 for: selector;
-	self blockArgCount: stmts cdar mustBe: 0 for: selector;
+	self blockArgc: stmts car mustBe: 0 for: selector;
+	self blockArgc: stmts cdar mustBe: 0 for: selector;
 
 	tr car: #inline;
 	stmts car: (self unblock: stmts car);
 	stmts cdr car: (self unblock: stmts cdar)
+****MethodCompiler.Optimizer >> convertWhile2: tr
+	tr cdar ->:selector;
+	tr cddr ->:stmts;
+	self blockArgc: stmts car mustBe: 0 for: selector;
+	tr car: #inline;
+	stmts car: (self unblock: stmts car)	
 ****MethodCompiler.Optimizer >> convertTimesDo: tr
 	tr cdar ->:selector;
 	tr cddr ->:stmts;
-	self blockArgCount: stmts cdar
+	self blockArgc: stmts cdar
 		mustBe: (selector = #timesDo: ifTrue: [1] ifFalse: [0]) for: selector;
 
 	tr car: #inline;
@@ -8509,6 +8530,9 @@ Skip '*' in the outline line from the beginning of the block.
 	selector = #whileTrue: or: [selector = #whileFalse:],
 		and: [self block?: exps car], and: [self block?: exps cdar],
 		ifTrue: [self convertWhile: tr!];
+	selector = #whileTrue or: [selector = #whileFalse], 
+		and: [self block?: exps car], 
+		ifTrue: [self convertWhile2: tr!];
 	selector = #timesDo: or: [selector = #timesRepeat:],
 		and: [self block?: exps cdar],
 		ifTrue: [self convertTimesDo: tr!];
@@ -8542,11 +8566,10 @@ Skip '*' in the outline line from the beginning of the block.
 	
 ***MethodCompiler.CG class.#
 	class MethodCompiler.CG Object
-		: bytecode literal argCount blockExist?;
-****MethodCompiler.CG >> initArgCount: narg blockExist?: blockExistArg?
+		: bytecode literal blockExist?;
+****MethodCompiler.CG >> initBlockExist?: blockExistArg?
 	Array new ->bytecode;
 	Array new ->literal;
-	narg ->argCount;
 	blockExistArg? ->blockExist?
 ****MethodCompiler.CG >> literalIndex: o
 	literal findFirst:
@@ -8633,22 +8656,22 @@ Skip '*' in the outline line from the beginning of the block.
 	no < 16
 		ifTrue: [self gen: (self opcode: #setTempVarShort) + no]
 		ifFalse: [self genInst: #setTempVar with: no]
-*****MethodCompiler.CG >> genSendSuper: sel narg: narg
-	self gen: (self opcode: #sendSuper, + narg);
+*****MethodCompiler.CG >> genSendSuper: sel argc: argcArg
+	self gen: (self opcode: #sendSuper, + argcArg);
 	self gen: (self literalIndex: sel)
-*****MethodCompiler.CG >> genSend: sel narg: narg
+*****MethodCompiler.CG >> genSend: sel argc: argcArg
 .if ~disableSendCommon
-	#(#= #+ #< #nil? #notNil? #_inc #at: #value: #at:put: #byteAt:)
+	#(#= #+ #< #nil? #notNil? #_inc #at: #value: #at:put: #byteAt: #not)
 			indexOf: sel ->:cno, notNil? ifTrue:
 		[self gen: (self opcode: #sendCommon) + cno!];
 .end
 	self literalIndex: sel ->:sno;
-	narg < 2 and: [sno < 16],
+	argcArg < 2 and: [sno < 16],
 		ifTrue:
-			[narg = 0 ifTrue: [#send0Short] ifFalse: [#send1Short] ->:op;
+			[argcArg = 0 ifTrue: [#send0Short] ifFalse: [#send1Short] ->:op;
 			self gen: (self opcode: op) + sno]
 		ifFalse:
-			[self gen: (self opcode: #send, + narg);
+			[self gen: (self opcode: #send, + argcArg);
 			self gen: sno]
 
 ****tree walk.
@@ -8689,6 +8712,15 @@ Skip '*' in the outline line from the beginning of the block.
 	self generateStatement: stmts cdar drop?: true;
 	self genInst: #branchBackward with: bytecode size + 2 - l1;
 	bytecode at: refL2 - 1 put: bytecode size - refL2
+*****MethodCompiler.CG >> generateWhile2: tr
+	tr cddr ->:stmts;
+	bytecode size ->:l1;
+	self generateStatement: stmts car;
+	self genInst: (tr cdar = #whileTrue 
+		ifTrue: [#branchFalseForward] ifFalse: [#branchTrueForward]) with: 0;
+	bytecode size ->:refL2;
+	self genInst: #branchBackward with: bytecode size + 2 - l1;
+	bytecode at: refL2 - 1 put: bytecode size - refL2
 *****MethodCompiler.CG >> generateTimesDo: tr
 	tr cddr ->:stmts;
 	self generateExpression: stmts car;
@@ -8711,6 +8743,8 @@ Skip '*' in the outline line from the beginning of the block.
 		[self generateCond: tr!];
 	selector = #whileTrue: or: [selector = #whileFalse:], ifTrue:
 		[self generateWhile: tr!];
+	selector = #whileTrue or: [selector = #whileFalse], ifTrue: 
+		[self generateWhile2: tr!];
 	selector = #timesDo: or: [selector = #timesRepeat:], ifTrue:
 		[self generateTimesDo: tr!];
 	self assertFailed	
@@ -8722,28 +8756,28 @@ Skip '*' in the outline line from the beginning of the block.
 	-- (#send #selector receiver arg ...)
 	tr cdar ->:selector;
 	tr cddr ->:exps;
-	exps size - 1 ->:narg;
+	exps size - 1 ->:expargc;
 	
 	exps car car = #super
 		ifTrue:
 			[self generatePushSelf;
-			narg > 0 ifTrue:
+			expargc > 0 ifTrue:
 				[exps cdr do: [:exp self generateExpression: exp]];
-			self genSendSuper: selector narg: narg!];
+			self genSendSuper: selector argc: expargc!];
 
 	exps do: [:exp2 self generateExpression: exp2];
-	self genSend: selector narg: narg
+	self genSend: selector argc: expargc
 *****MethodCompiler.CG >> generateBlock: tr
-	-- (#block argPos narg stmt)
+	-- (#block argPos blockargc stmt)
 	tr cdar ->:argPos;
-	tr cddar ->:narg;
+	tr cddar ->:blockargc;
 
-	self gen: (self opcode: #block, + narg);
+	self gen: (self opcode: #block, + blockargc);
 	self gen: 0;
 	
 	bytecode size ->:st;
 
-	narg timesDo: [:i self genSetContextVar: argPos + narg - i - 1];
+	blockargc timesDo: [:i self genSetContextVar: argPos + blockargc - i - 1];
 		
 	tr cdddar ->:stmt;
 	self generateStatement: stmt;
@@ -8809,7 +8843,7 @@ Skip '*' in the outline line from the beginning of the block.
 	literal!
 
 ***MethodCompiler class.#
-	class MethodCompiler Object : parser belongClass selector argCount;
+	class MethodCompiler Object : parser belongClass selector argc;
 ****MethodCompiler >> testGetter: tr
 	tr nil? ifTrue: [nil!];
 	tr car = '!' ifFalse: [nil!];
@@ -8836,7 +8870,7 @@ Skip '*' in the outline line from the beginning of the block.
 	parser localVarsCount ->:localVarsCount;
 	MethodCompiler.Optimizer new init: belongClass = Object, optimize: tr;
 	MethodCompiler.BlockFinder new blockExist?: tr ->:blockExist?;
-	MethodCompiler.CG new initArgCount: argCount blockExist?: blockExist? 
+	MethodCompiler.CG new initBlockExist?: blockExist? 
 		->:cg;
 	cg generateBody: tr;
 	
@@ -8845,24 +8879,30 @@ Skip '*' in the outline line from the beginning of the block.
 			[0 ->:extTempSize;
 			localVarsCount ->:contextSize]
 		ifFalse:
-			[localVarsCount - argCount - 1 ->extTempSize;
+			[localVarsCount - argc - 1 ->extTempSize;
 			0 ->contextSize];
-	Method basicNew: cg literal size + (cg bytecode size << 8),
+			
+	Kernel.nativeMethods at: belongClass asString + " >> " + selector 
+		ifAbsent: [0] ->:nmid;
+	nmid = 0 ifTrue: [cg bytecode size] ifFalse: [0] ->:bsize;
+
+	Method basicNew: cg literal size + (bsize << 8),
 		initSelector: selector
-		argCount: argCount
+		argc: argc
 		belongClass: belongClass
 		primCode: primCode
 		extTempSize: extTempSize
 		contextSize: contextSize
 		bytecode: cg bytecode
-		literal: cg literal!
+		literal: cg literal
+		nmid: nmid!
 ****MethodCompiler >> compile: readerArg
 	MethodCompiler.Parser new init: readerArg ->parser;
 
 	parser parseSignature;
 	parser belongClass ->belongClass;
 	parser selector ->selector;
-	parser localVarsCount - 1 ->argCount;
+	parser localVarsCount - 1 ->argc;
 
 	self compileMain!
 ****MethodCompiler >> compileBody: readerArg class: belongClassArg 
@@ -8871,7 +8911,7 @@ Skip '*' in the outline line from the beginning of the block.
 	MethodCompiler.Parser new init: readerArg, belongClass: belongClass
 		->parser;
 	selectorArg ->selector;
-	0 ->argCount;
+	0 ->argc;
 
 	self compileMain!
 ****MethodCompiler >> compileBody: readerArg class: bc
@@ -9014,6 +9054,7 @@ Skip '*' in the outline line from the beginning of the block.
 		#value:
 		#at:put:
 		#byteAt:
+		#not
 		#breaksp:
 	) do: [:o self objectRefCode: o];
 	self writeQueue;
@@ -9238,12 +9279,13 @@ Quit the system.
 	self initFiles;
 	Array new ->Mulk.extraSystemDirectories;
 	
-	MethodCompiler.primitiveTable init;
+	Kernel.primitives init;
+	Kernel.nativeMethods init;
 	0 ->:no;
 	"mulkprim.wk" asFile openRead ->:reader;
 	[reader getLn ->:s, notNil?] whileTrue:
 		[s heads?: "DEFPRIM", ifTrue:
-			[MethodCompiler.primitiveTable 
+			[Kernel.primitives
 				at: (s copyFrom: 8 until: s size - 1)
 				put: no;
 			no + 1 ->no]];
@@ -9320,7 +9362,6 @@ Quit the system.
 	
 	Mulk.systemDirectory nil?
 		ifTrue: [Kernel imageFile parent ->Mulk.systemDirectory];
-	Array new ->Mulk.extraSystemDirectories;
 	Mulk.workDirectory nil?
 		ifTrue: [Mulk.systemDirectory ->Mulk.workDirectory];
 .end

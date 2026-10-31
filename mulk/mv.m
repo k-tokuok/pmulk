@@ -1,5 +1,5 @@
 move files and directories
-$Id: mulk mv.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk mv.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ファイルの移動
 
 *[man]
@@ -38,7 +38,6 @@ SRCの内容を全てDEST下へコピーしてからSRCを削除するので、�
 	o -- 上書きをエラーとする。
 	
 *mv tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.mv instanceVars: "verbose? noOverwrite?"
 
 **Cmd.mv >> parseOption_v: op

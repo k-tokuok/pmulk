@@ -1,5 +1,5 @@
 AI chat common interface
-$Id: mulk aichat.m 1618 2026-06-25 Thu 22:39:11 kt $
+$Id: mulk aichat.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja AIチャット共通インターフェイス
 
 *[man]
@@ -86,7 +86,7 @@ kオプションを指定するとCmd.COMMAND.apikey.KEYSUFFIXのapi keyが使�
 .summary wb
 
 *import.@
-	Mulk import: #("optparse" "hrlib" "jsonrd" "jsonwr" "prompt")
+	Mulk import: #("hrlib" "jsonrd" "jsonwr" "prompt")
 	
 *AIChat class.@
 	Object addSubclass: #AIChat instanceVars: 

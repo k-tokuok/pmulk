@@ -1,5 +1,5 @@
 character code conversion
-$Id: mulk ctr.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk ctr.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 文字コード変換
 
 *[man]
@@ -55,7 +55,7 @@ FROMを省略した場合は'='が指定されたものと見做す。
 .summary ctrlib
 
 *ctr tool.@
-	Mulk import: #("ctrlib" "optparse");
+	Mulk import: #("ctrlib");
 	Object addSubclass: #Cmd.ctr instanceVars: "ctr putLn bytes"
 **Cmd.ctr >> normalize: arg
 	arg first ->:code, = '=' ifTrue:

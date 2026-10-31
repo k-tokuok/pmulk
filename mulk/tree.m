@@ -1,5 +1,5 @@
 list directory contents in a tree-like format
-$Id: mulk tree.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk tree.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ツリー形式でディレクトリの内容を表示する
 
 *[man]
@@ -21,7 +21,6 @@ PATH下のディレクトリ構造を木構造として表示する。
 	f -- ファイルとディレクトリを共に表示する。
 
 *tree tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.tree instanceVars: "nodes all? ls"
 **Cmd.tree >> show: file last?: last?
 	nodes empty? ifFalse:

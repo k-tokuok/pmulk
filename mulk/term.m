@@ -1,5 +1,5 @@
 character-based terminal control
-$Id: mulk term.m 1634 2026-08-20 Thu 23:36:06 kt $
+$Id: mulk term.m 1673 2026-10-10 Sat 21:08:59 kt $
 #ja キャラクタ端末制御
 
 *[man]
@@ -23,7 +23,7 @@ Termはグローバルオブジェクトであり、再構築してはならな�
 *Term.class class.@
 	Mulk import: "coord";
 	Object addSubclass: #Term.class instanceVars: 
-		"width height repositionForWideChar?"
+		"width height inaccurateWideCharWidth?"
 	
 **primitives.
 ***Term.class >> basicStart
@@ -42,7 +42,7 @@ Termはグローバルオブジェクトであり、再構築してはならな�
 	$term_clear
 
 **Term.class >> init
-	true ->repositionForWideChar?
+	true ->inaccurateWideCharWidth?
 **Term.class >> start
 	self basicStart ->:coord, coordX ->width;
 	coord coordY ->height
@@ -56,18 +56,23 @@ Termはグローバルオブジェクトであり、再構築してはならな�
 **Term.class >> autoLineFeedIfLineFilled?
 	Mulk.hostOS ->:os, = #windows or: [os = #cygwin], or: [os = #dos]!
 
-**Term.class >> repositionForWideChar: arg
-	arg ->repositionForWideChar?
+**Term.class >> inaccurateWideCharWidth?
+	inaccurateWideCharWidth?!
 ***[man.m]
 ****#en
-If you set this to 'true', the cursor will be moved to the correct position each time a WideChar is output.
-Set this when using a font where 'Char >> width' does not match the glyph width.
+Returns 'true' if there is a discrepancy between the width and glyph of the WideChar recognized by the terminal and the value of 'WideChar >> width'.
+In this case, 'c-term.m' attempts to render the character appropriately.
 ****#ja
-trueを設定すると、WideCharを出力する際に毎回カーソルを正しい位置へ移動する。
-Char >> widthとグリフの幅が一致しないフォントを使用する場合に設定する。
+端末の認識するWideCharの幅とグリフ、及びWideChar >> widthの値に整合性が取れていない場合にtrueを返す。
+この場合、c-term.mは適切な描画を試みる。
 
-**Term.class >> repositionForWideChar?
-	repositionForWideChar?!
-	
+**Term.class >> inaccurateWideCharWidth: arg
+	arg ->inaccurateWideCharWidth?
+***[man.m]
+****#en
+Set 'inaccurateWideCharWidth?'.
+****#ja
+inaccurateWideCharWidth?を設定する。
+
 *constract.@
 	Mulk at: #Term put: Term.class new

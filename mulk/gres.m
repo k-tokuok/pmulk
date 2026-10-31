@@ -1,5 +1,5 @@
 replace parts that match the regular expression
-$Id: mulk gres.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk gres.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 正規表現にマッチする部位を置換する
 
 *[man]
@@ -31,7 +31,7 @@ DEST中でエスケープシーケンスを使用可能。
 .summary regexp
 
 *gres tool.@
-	Mulk import: #("optparse" "regexp");
+	Mulk import: "regexp";
 	Object addSubclass: #Cmd.gres instanceVars: "regexp dest global?"
 **Cmd.gres >> replace: s
 	StringWriter new ->:w;

@@ -1,5 +1,5 @@
 text editor
-$Id: mulk wb.m 1648 2026-09-11 Fri 20:48:43 kt $
+$Id: mulk wb.m 1676 2026-10-13 Tue 21:38:06 kt $
 #ja テキストエディタ
 
 *[man]
@@ -13,9 +13,7 @@ wb (workbench) is a screen-based text editor.
 	I FILE -- After initialization, load FILE and start it.
 		If I option is not specified, load "wbi.m" in Mulk.workDirectory if exist.
 		If "-" is specified as FILE, nothing is read.
-	R -- Recover the contents of the previous session's buffer.
-	r -- Resume an abnormally terminated session.
-	d -- Do not catch exceptions raised in the editor.
+	r -- Recover the contents of the previous session's buffer.
 .caption LIMITATION
 Operable only under Console with screen control function.
 .caption SEE ALSO
@@ -37,9 +35,7 @@ wb(ワークベンチ)は画面ベースのテキストエディタである。
 	I FILE -- 初期化後にFILEをロードして起動する。
 		Iオプションを指定しない場合、Mulk.workDirectoryに"wbi.m"があればそれを読み込む。
 		FILEとして"-"を指定すると何も読み込まない。
-	R -- 前セッションのバッファの内容を復元する。
-	r -- 異常終了したセッションを再開する。
-	d -- エディタ内で発生した例外をキャッチしない。
+	r -- 前セッションのバッファの内容を復元する。
 .caption 制限事項
 画面制御機能を有したConsole下でのみ動作可。
 .caption 関連項目
@@ -259,18 +255,28 @@ The buffer is treated as multiple documents.
 行頭が||で始まる行をドキュメントマーカー、マーカーで挟まれた範囲をドキュメントと呼ぶ。
 バッファは複数のドキュメントに区切って扱われる。
 
-***Interactive document
+***Interactive documents and exits wb
 ****#en
 Command interpreter (icmd) is running on the first document in the buffer, and a prompt is displayed at startup.
 
 When you enter a series of characters ending with a line feed on a line with a prompt, the contents are sent to icmd and commands executed from icmd.
 Enter "^c" (two characters '^' and 'c') as a line to send a ^c interrupt, and enter "^d" to send an EOF character.
+If the program running in an interactive document is not waiting for user input, you can use the ^c interrupt.
 
-****#ja インタラクティブドキュメント
+When the first instance of icmd that was running is terminated, wb exits.
+If you run wb again without terminating the mulk process, it will resume from its previous state.
+If wb or mulk terminates abnormally, or if you explicitly specify the -r option, the contents of buffers other than interactive documents will be restored.
+
+****#ja インタラクティブドキュメントとwbの終了
 バッファの先頭ドキュメントではコマンドインタプリタ(icmd)が動作しており、起動時はプロンプトを表示している。
 
 プロンプトのある行で改行で終わる一連の文字列を入力すると、その内容がicmd及びicmdから実行したコマンドに送られる。
 行として"^c"('^'と'c'の2文字)を入力すると^c割り込みが、"^d"を入力するとEOF文字がそれぞれ送られる。
+インタラクティブドキュメントで動作しているプログラムが入力待ちでない場合は^c割り込みが使用出来る。
+
+最初に動作していたicmdが終了させるとwbが終了する。
+mulk処理系を終了せずに再びwbを実行すると直前の状態に復帰できる。
+wb及びmulkが異常終了した、あるいは明に-rオプションを指定すると、インタラクティブドキュメント以外のバッファの内容を復元する。
 
 ***File synchronization (^d)
 ****#en
@@ -434,27 +440,6 @@ The entire document is loaded during non-leap.
 それ以外の場合は指定範囲をモジュールとして読み込む。
 非リープ中はドキュメント全体が読み込まれる。
 
-**Quit (^[)
-***#en
-Quit wb.
-
-Synchronize all documents except those not subject to synchronization.
-If wb is run again without exiting Mulk, it resumes from the previous state.
-
-If wb terminates abnormally, it will try to resume with the r option if Mulk is running.
-If Mulk itself has terminated, the next run of wb will try to restore the contents of the non-interactive document buffer.
-Even if wb exited normally, you can restore the contents of the previous session's buffer with the R option.
-
-***#ja 終了 (^[)
-wbを終了する。
-
-同期対象外のドキュメント以外の全てのドキュメントを同期する。
-Mulkを終了せずに再びwbを実行すると直前の状態から再開する。
-
-wbが異常終了した場合、Mulkが実行中ならばrオプションで再開しようとする。
-Mulk自体が終了している場合、次にwbを実行するとインタラクティブドキュメント以外のバッファの内容を復元しようとする。
-wbが正常終了していてもRオプションで前回のセッションのバッファの内容を復元出来る。
-
 **Subcommand
 ***#en
 The following are subcommands of wb, which can be executed from interactive documents, etc.
@@ -544,8 +529,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 この状態で">>"と"<<"で括られた範囲を編集し、apply行でEnterを入力するとテキストの範囲がアプリケーションに渡される。
 
 *import.@
-	Mulk import: #("wcarray" "console" "pi" "cliplib" "optparse" "tempfile" 
-		"prompt")
+	Mulk import: #("wcarray" "console" "pi" "cliplib" "tempfile" "prompt")
 
 *Wb.BufferReader class.@
 	Object addSubclass: #Wb.BufferReader instanceVars:
@@ -802,10 +786,10 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		ifTrue: [tabWidth - (curX % tabWidth)]
 		ifFalse: [ch width]!
 ***Wb.Drawer >> gotoCurXY
-	Console gotoX: left + curX Y: top + curY
+	wb console gotoX: left + curX Y: top + curY
 ***Wb.Drawer >> drawChar0: ch
 	self gotoCurXY;
-	Console put: ch;
+	wb console put: ch;
 	curX + ch width ->curX
 ***Wb.Drawer >> drawSpaces: n 
 	n timesRepeat: [self drawChar0: ' ']
@@ -824,10 +808,10 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	status notNil? ifTrue:
 		[StringReader new init: status ->:rd;
 		[rd getWideChar ->:ch, notNil?] whileTrue:
-			[self drawChar: ch, ifFalse: [Console hit?!]]];
+			[self drawChar: ch, ifFalse: [wb console hit?!]]];
 	curX ->:x;
 	self drawSpaces: width - curX;
-	Console hit?;
+	wb console hit?;
 	x ->curX
 ***Wb.StatusBar >> query: prompt
 	self draw: prompt;
@@ -1014,7 +998,8 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	heightArg ->screenHeight
 ***Wb.SpreadScreen >> gotoCurXY
 	curY // screenHeight ->:t;
-	Console gotoX: left + curX + (width + 1 * t) Y: top + (curY % screenHeight)
+	wb console gotoX: left + curX + (width + 1 * t) 
+		Y: top + (curY % screenHeight)
 	
 ***Wb.SpreadScreen >> centerY
 	self yOf: (ntrack = 2 ifTrue: [0.625] ifFalse: [0.5])!
@@ -1115,7 +1100,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	height timesDo:
 		[:y
 		y % 2 = 1 & screen notNil? ifTrue: [' '] ifFalse: ['|'] ->:ch;
-		Console gotoX: xArg Y: y, put: ch]
+		wb console gotoX: xArg Y: y, put: ch]
 ****Wb.Layout >> drawVerticalSplitter
 	ntrack = 3 ifTrue:
 		[screen notNil?
@@ -1130,7 +1115,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	wb drawSplitter? and: [ntrack <> 1], ifTrue: [self drawVerticalSplitter!];
 
 	wb drawSplitter? & screen nil? ifTrue:
-		[Console gotoX: 81 * track Y: top + child1 height, 
+		[wb console gotoX: 81 * track Y: top + child1 height, 
 			put: '-' times: width]
 
 *Wb.Operation class.@
@@ -1169,121 +1154,57 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	ncontents ->contents;
 	true!
 
-*subprocess.
-**Wb.SubprocessConsole class.@
-	AbstractConsole addSubclass: #Wb.SubprocessConsole
-		instanceVars: "wb process receiveWriter sendString sendPos"
-			+ " lastResponseTime",
+*Wb.IDocConsole class.@
+	AbstractConsole addSubclass: #Wb.IDocConsole
+		instanceVars: "wb receiveWriter sendString sendPos lastUpdateTime",
 		features: #(Reader Writer)
-***Wb.SubprocessConsole >> init: wbArg process: processArg
-	wbArg ->wb;
-	processArg ->process;
-	Wb.BytesStream new ->receiveWriter;
-	self send: ""
-***Wb.SubprocessConsole >> onActive
-	OS time ->lastResponseTime
-***Wb.SubprocessConsole >> send: sendArg
-	sendArg ->sendString;
+**Wb.IDocConsole >> send: arg
+	arg ->sendString;
 	0 ->sendPos
-***Wb.SubprocessConsole >> receive
+**Wb.IDocConsole >> receive
 	receiveWriter seek: 0, contentBytes ->:result;
 	receiveWriter reset;
 	result!
-***Wb.SubprocessConsole >> echobackLn
-	receiveWriter putLn
-***Wb.SubprocessConsole >> getByte
-	sendString size = sendPos ifTrue:
-		[process switchParent: true;
-		OS time ->lastResponseTime];
+**Wb.IDocConsole >> getByte
+	sendString size = sendPos ifTrue: 
+		[wb mainLoop;
+		receiveWriter putLn;
+		OS time ->lastUpdateTime];
 	sendPos = 0 ifTrue:
 		[sendString = "^c\n" ifTrue:
-			[3 ->sendPos;
-			process interrupt;
-			'\n' code!];
+			[Kernel currentProcess interrupt;
+			3 ->sendPos;
+			' ' code!];
 		sendString = "^d\n" ifTrue:
 			[3 ->sendPos;
 			-1!]];
 	sendString basicAt: sendPos ->:result;
 	sendPos + 1 ->sendPos;
 	result!
-***Wb.SubprocessConsole >> putByte: byte
-	byte = '\n' code ifTrue:
-		[OS time <> lastResponseTime ifTrue:
-			[process switchParent: false;
-			OS time ->lastResponseTime]];
-	receiveWriter putCharCode: byte
+**Wb.IDocConsole >> putByte: byteArg
+	byteArg = '\n' code and: [OS time <> lastUpdateTime], ifTrue:
+		[OS time ->lastUpdateTime;
+		wb idocUpdate;
+		wb screen draw];
+	receiveWriter putCharCode: byteArg
+**Wb.IDocConsole >> init: wbArg
+	wbArg ->wb;
+	Wb.BytesStream new ->receiveWriter;
+	self send: "";
+	OS time ->lastUpdateTime
 
-***console i/f.
-****Wb.SubprocessConsole >> in
+**console i/f.
+***Wb.IDocConsole >> in
 	self!
-****Wb.SubprocessConsole >> out
+***Wb.IDocConsole >> out
 	self!
-****Wb.SubprocessConsole >> autoLineFeedIfLineFilled?
+***Wb.IDocConsole >> autoLineFeedIfLineFilled?
 	true!
-****Wb.SubprocessConsole >> height
-	wb screen height - 1!
-****Wb.SubprocessConsole >> width
+***Wb.IDocConsole >> height
+	wb screen height -1!
+***Wb.IDocConsole >> width
 	wb screen width!
-
-**Wb.Subprocess class.@
-	Process addSubclass: #Wb.Subprocess instanceVars: "running? waitInput?"
-		+ " parent parentConsole parentIO"
-		+ " childConsole childIO"
-***Wb.Subprocess >> init: wbArg
-	FixedArray basicNew: 2048 ->stack;
-	false ->running?;
-	false ->waitInput?;
-	Console ->parentConsole;
-	self saveIO ->parentIO;
-	Wb.SubprocessConsole new init: wbArg process: self ->childConsole;
-	Array new addLast: childConsole in, addLast: childConsole in,
-		addLast: childConsole out, addLast: childConsole out ->childIO
-
-***accessing.
-****Wb.Subprocess >> running?
-	running?!
-****Wb.Subprocess >> waitInput?
-	waitInput?!
-****Wb.Subprocess >> parentConsole
-	parentConsole!
-****Wb.Subprocess >> childConsole
-	childConsole!
-
-***Wb.Subprocess >> saveIO
-	Array new addLast: In0, addLast: In, addLast: Out0, addLast: Out!
-***Wb.Subprocess >> restoreIO: array
-	array at: 0 ->In0;
-	array at: 1 ->In;
-	array at: 2 ->Out0;
-	array at: 3 ->Out	
-***Wb.Subprocess >> switchChildConsole
-	childConsole ->Console;
-	childConsole onActive;
-	self restoreIO: childIO
-***Wb.Subprocess >> switchParentConsole
-	self saveIO ->childIO;
-	parentConsole ->Console;
-	self restoreIO: parentIO
-***Wb.Subprocess >> switchParent: waitInputArg?
-	waitInputArg? ->waitInput?;
-	parent basicSwitch
-***Wb.Subprocess >> start
-	self switchChildConsole;
-	self basicStart: #run:;
-	self switchParentConsole
-***Wb.Subprocess >> continue
-	self switchChildConsole;
-	self basicSwitch;
-	self switchParentConsole
-***Wb.Subprocess >> run: parentArg
-	true ->running?;
-	parentArg ->parent;
-	self initExceptionHandlers interruptBlock: [self error: "interrupt"];
-	[Cmd.icmd new mainLoop] finally:
-		[Out putLn: "finish icmd";
-		false ->running?;
-		self switchParent: true]
-		
+	
 *Wb.Leap class.@
 	Object addSubclass: #Wb.Leap instanceVars:
 		"mode pos pattern firstLineLeftEdge"
@@ -1384,7 +1305,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		block value: tmp;
 		tmp remove!];
 	block value: file
-	
+
 *Wb.class class.@
 	Mulk addTransientGlobalVar: #Wb;
 	Object addSubclass: #Wb.class instanceVars:
@@ -1395,11 +1316,11 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		+ " leapKeyCodeDict leapStartPos leapRing leapPrevPattern"
 		+ " undoPosTag lastScreenTag"
 		+ " startPos endPos docMarker"
-		+ " subprocess"
 		+ " xDict currentTag"
 		+ " abbrevPattern abbrevPos abbrevList abbrevType"
 		+ " history"
 		+ " macro macroRepeat"
+		+ " console idocConsole"
 **Wb.class >> bytes: string
 	Wb.BytesStream new put: string, seek: 0, contentBytes!
 
@@ -1425,7 +1346,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	StringWriter new ->:wr;
 	macro memberOf?: StringWriter, ifTrue: [wr put: "M"];
 	currentTag notNil? ifTrue: [wr put: '[', put: currentTag, put: "] "];
-	mode <> #insert ifTrue:
+	mode = #leapForward | (mode = #leapBackward) ifTrue:
 		[cursor < startPos ifTrue: [wr put: '<'];
 		cursor >= endPos ifTrue: [wr put: '>'];
 		wr put: (mode = #leapForward ifTrue: ['>'] ifFalse: ['<']);
@@ -1454,7 +1375,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 			ifTrue: [s updateDisplayRangeForRedraw]
 			ifFalse: [s solveDisplayRange]];
 	true ->drawSplitter?;
-	Console clear
+	console clear
 ****Wb.class >> splitScreen: ex?
 	self currentLayout ->:l;
 	l height < 6 ifTrue: [self message: "can not split"!];
@@ -1501,8 +1422,8 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	self switchScreen: (self screens asArray at: sno)
 	
 ***Wb.class >> setupDrawers
-	Console width ->:w;
-	Console height ->:h;
+	console width ->:w;
+	console height ->:h;
 	Wb.Layout new initWb: self width: w height: h - 1 ->rootLayout;
 	rootLayout createScreen cursor: cursor, tag: currentTag ->screen;
 	Wb.StatusBar new init: self top: h - 1 left: 0 width: w - 1 ->statusBar
@@ -1580,36 +1501,6 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	self operateNew: #remove pos: pos contents:
 		(buffer copyFrom: pos until: pos + size)
 		
-***subprocess.
-****Wb.class >> subprocessReceive
-	1 ->operatorMergeMode;
-	[self at: cursor insert: subprocess childConsole receive;
-	screen updateDisplayRangeTailing;
-	subprocess waitInput?] whileFalse:
-		[screen draw;
-		subprocess continue];
-	0 ->operatorMergeMode;
-	xDict at: '\ci' put: cursor;	
-	subprocess running? ifFalse: [nil ->subprocess]
-****Wb.class >> subprocessStart
-	xDict at: '\ci' put: cursor;
-	Wb.Subprocess new init: self ->subprocess;
-	subprocess start;
-	self subprocessReceive
-****Wb.class >> subprocessEnter
-	subprocess nil? ifTrue: [false!];
-	self idocPromptPos ->:st;
-	buffer lineTail: st ->:en;
-	cursor between: st and: en, ifFalse: [false!];
-	en ->cursor;
-	buffer stringFrom: st until: en ->:s;
-	subprocess childConsole send: s + '\n';
-	subprocess childConsole echobackLn;
-	statusBar draw: "*BUSY*";
-	subprocess continue;
-	self subprocessReceive;
-	true!
-	
 ***Wb.class >> focusLine
 	buffer lineHead: cursor ->startPos;
 	buffer lineTail: cursor ->endPos
@@ -1669,8 +1560,17 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	yank!
 ****Wb.class >> wedgeCommand
 	self at: cursor insert: self yank
+****Wb.class >> idocEnter
+	self idocPromptPos ->:st;
+	buffer lineTail: st ->:en;
+	cursor between: st and: en, ifFalse: [false!];
+	en ->cursor;
+	buffer stringFrom: st until: en ->:s;
+	idocConsole send: s + '\n';
+	#submit ->mode;
+	true!
 ****Wb.class >> enterCommand
-	self subprocessEnter ifTrue: [self!];
+	self idocEnter ifTrue: [self!];
 	Wb.BytesStream new ->:wr;
 	wr putLn;
 	buffer lineHead: cursor ->:lh;
@@ -2303,10 +2203,6 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		value ->cursor!];
 	value memberOf?: FixedByteArray, ifTrue: [self at: cursor insert: value!]
 
-**Wb.class >> quitCommand
-	self syncAllDocs;
-	#quit ->mode
-
 **buffer backup and session.
 ***Wb.class >> sessionId
 	Mulk at: #Wb.sessionId ifAbsent: ["wb"]!
@@ -2343,6 +2239,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 
 **Wb.class >> init: opArg
 	-- intitialize statics.
+	Console ->console;
 	Dictionary new ->keyCodeDict;
 	Dictionary new ->leapKeyCodeDict;
 	#(	'\ca'	#leapAgainCommand		#leapAgainCommand
@@ -2371,7 +2268,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		'\cx'	#xCommand				#xCommand
 		'\cy'	#yankCommand			nil
 		'\cz'	#nextLineCommand		#nextLineCommand
-		'\c['	#quitCommand			#leapQuitCommand
+		'\c['	nil						#leapQuitCommand
 		) ->:ar;
 	0 until: ar size by: 3, do:
 		[:i
@@ -2411,7 +2308,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	0 ->operatorCount;
 
 	screen updateDisplayRangeCentering; -- for subprocess inserts prompt.
-	self subprocessStart;
+	xDict at: '\ci' put: cursor;
 	self setupHistory;
 	
 	self ->Wb;
@@ -2421,15 +2318,14 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		ifFalse:
 			[opt = "-" ifTrue: [nil] ifFalse: [opt asFile]] ->:iFile;
 	iFile notNil? and: [iFile readableFile?], ifTrue: [Mulk load: iFile];
-	opArg at: 'R', or: [self run?], ifTrue: [self backupRecover];
-	#quit ->mode
+	opArg at: 'r', or: [self run?], ifTrue: [self backupRecover]
 
 **Wb.class >> macroAgain?
 	macroRepeat = -1 ifTrue: [false!];
 	macroRepeat - 1 ->macroRepeat, <> 0 ifTrue: [true!];
 	statusBar draw: "again(SPC/Enter, 0-9, ^h/^[)?";
 	screen drawCursor;
-	["0123456789 \cm\ch\c[" includes?: (Console rawFetch ->:ch)] whileFalse;
+	["0123456789 \cm\ch\c[" includes?: (console rawFetch ->:ch)] whileFalse;
 	self drawStatusBar;
 	screen drawCursor;
 	ch = '\c[' | (ch = '\ch') ifTrue: [false!];
@@ -2451,8 +2347,8 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 					0 ->operatorMergeMode]]];
 	result nil? ifTrue:
 		[raw? 
-			ifTrue: [Console rawFetch]
-			ifFalse: [Console fetch] ->result];
+			ifTrue: [console rawFetch]
+			ifFalse: [console fetch] ->result];
 	macro kindOf?: StringWriter, ifTrue: [macro put: result];
 	result!
 **Wb.class >> processChar: ch -- ch can be WideChar
@@ -2468,36 +2364,57 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	code = #char ifTrue: [self insertCharCommand: ch!];
 	code notNil? ifTrue: [self perform: code]
 
-**Wb.class >> mainLoop: opArg
-	opArg at: 'd' ->:debug?;
-	opArg at: 'r', ifTrue: [#quit ->mode];
-	mode <> #quit ifTrue: [self error: "wb is running"];
-	self focusBackupDocs;
-	self run: startPos <> endPos;
-	true ->drawSplitter?;
+**Wb.class >> idocUpdate
+	self at: cursor insert: idocConsole receive;
+	screen updateDisplayRangeTailing
+**Wb.class >> mainLoop
+	Kernel currentProcess ->:cp;
+	cp interruptBlock ->:ib;
+	cp interruptBlock: nil;
 	#insert ->mode;
-	self screens do: [:s s solveDisplayRange];
-	Console clear;
-	[mode <> #quit] whileTrue:
+	self idocUpdate;
+	0 ->operatorMergeMode;
+	xDict at: '\ci' put: cursor;
+	[mode <> #submit] whileTrue:
 		[self draw;
 		self fetch: false ->:ch;
 		ch = '\r' ifTrue: ['\n' ->ch]; -- CR -> insert newline.
-		debug?
-			ifTrue: [self processChar: ch]
-			ifFalse:
-				[[self processChar: ch] on: Error do:
-					[:e
-					statusBar draw: e message;
-					statusBar gotoCurXY;
-					Console rawFetch]];
+		[self processChar: ch] on: Error do:
+			[:e
+			statusBar draw: e message;
+			statusBar gotoCurXY;
+			console rawFetch];
 		nextBackupTime notNil? 
-			and: [ch = '\cd' or: [mode = #quit], 
-				or: [OS time > nextBackupTime]], 
+			and: [ch = '\cd' or: [OS time > nextBackupTime]],
 			ifTrue: [self backup]];
-	Console gotoX: 0 Y: Console height - 1;
-	Out putLn;
-	self run: false
+	1 ->operatorMergeMode;
+	statusBar draw: "*BUSY*";
+	cp interruptBlock: ib
 
+**Wb.class >> console
+	console!
+**Wb.class >> main
+	self focusBackupDocs;
+	self run: startPos <> endPos;
+	true ->drawSplitter?;
+	self screens do: [:s s solveDisplayRange];
+	console clear;
+
+	Wb.IDocConsole new init: self ->idocConsole ->Console;
+	Console in ->In ->In0;
+	Console out ->Out ->Out0;
+
+	Cmd.icmd new main: #("-s-");
+	statusBar draw: ""; -- erase *BUSY*
+	nextBackupTime notNil? ifTrue: [self backup];
+	self run: false;
+		
+	console ->Console;
+	Console in ->In ->In0;
+	Console out ->Out ->Out0;
+	Console gotoX: 0 Y: console height - 1;
+	Out putLn
+	
 **subcommands.
 ***wb.d.
 ****Wb.class >> markOfFile: wbfile
@@ -2611,8 +2528,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	
 **api.
 ***Wb.class >> inputText: defaultArg
-	Console kindOf?: Wb.SubprocessConsole, ifFalse: 
-		[self error: "not wb console"];
+	Console kindOf?: Wb.IDocConsole, ifFalse: [self error: "not wb console"];
 	Out putLn: ">>";
 	defaultArg notNil? ifTrue: [Out put: defaultArg];
 	Prompt getBoolean: "<< apply" default: true, ifFalse: [nil!];
@@ -2623,10 +2539,11 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 *wb tool.@
 	Object addSubclass: #Cmd.wb
 **Cmd.wb >> main: args
-	OptionParser new init: "iI:Rdr" ->:op, parse: args ->args;
-	(op at: 'i') | (op at: 'I', notNil?) | (op at: 'R') ifTrue: [nil ->Wb];
+	Console kindOf?: ScreenConsole, ifFalse: [self error: "illegal console"];
+	OptionParser new init: "iI:r" ->:op, parse: args ->args;
+	(op at: 'i') | (op at: 'I', notNil?) | (op at: 'r') ifTrue: [nil ->Wb];
 	Wb nil? ifTrue: [Wb.class new init: op];
-	Wb mainLoop: op
+	Wb main
 	
 **Cmd.wb >> main.d: args
 	Wb main.d: args

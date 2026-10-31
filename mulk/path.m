@@ -1,5 +1,5 @@
 system file search path
-$Id: mulk path.m 1543 2026-02-21 Sat 20:57:29 kt $
+$Id: mulk path.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja システムファイル検索パス
 
 *[man]
@@ -25,7 +25,6 @@ PATHリストを指定の順序でシステムファイルの追加検索パス�
 	s -- パスの一覧出力を抑止する。
 	
 *path tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.path
 **Cmd.path >> main: args
 	OptionParser new init: "crs" ->:op, parse: args ->args;

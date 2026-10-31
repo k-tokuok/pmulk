@@ -1,5 +1,5 @@
 list directory contents
-$Id: mulk ls.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk ls.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ディレクトリの内容を一覧表示する
 
 *[man]
@@ -65,7 +65,7 @@ PATTERNを省略した場合は指定ディレクトリの全てのファイル�
 .summary regexp
 
 *ls tool.@
-	Mulk import: #("optparse" "regexp");
+	Mulk import: "regexp";
 	Object addSubclass: #Cmd.ls instanceVars:
 		"long? recur? file? directory? multiColumn? fullPath? filter sortFilter"
 		+ " ignoreError? baseDir newer older"

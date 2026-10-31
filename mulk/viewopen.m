@@ -1,13 +1,13 @@
-open a console for the Windows environment
-$Id: mulk viewopen.m 1669 2026-10-04 Sun 20:28:39 kt $
-#ja Window環境向けのコンソールを開く
+open the main view for the Windows
+$Id: mulk viewopen.m 1671 2026-10-08 Thu 20:35:06 kt $
+#ja Window向けの主画面を開く
 
 *[man]
 **#en
 .caption SYNOPSIS
 	viewopen [OPTION]
 .caption DESCRIPTION
-Open the main screen with the appropriate font settings and size for Windows and large-screen environments.
+Open the main view with the appropriate font settings and size for wb on a large-screen Windows system.
 .caption OPTION
 	s -- Sets the console size to 80x25.
 	u -- Non-DPI-aware mode (fixed at 96 DPI, using the OS's screen scaling)
@@ -21,7 +21,7 @@ Works only on Windows.
 .caption 書式
 	viewopen [OPTION]
 .caption 説明
-Windows/大画面環境向けに、適切なフォント設定と大きさで主画面を開く。
+Windows上の大画面環境下でwb向けに、適切なフォント設定と大きさで主画面を開く。
 .caption オプション
 	s -- コンソールサイズを80x25に固定する。
 	u -- DPI非対応モード (96 DPI固定でOSの画面拡大を使用する)
@@ -35,16 +35,16 @@ Windowsでのみ動作可。
 *viewopen tool.@
 	Object addSubclass: #Cmd.viewopen instanceVars: 
 		"fontWidth fontHeight font";
-	Mulk import: #("win32" "c-view" "optparse")
+	Mulk import: #("win32" "c-view")
 **Cmd.viewopen >> setupFont: arg
 	Dictionary new ->font;
 	arg ->fontHeight;
 	arg // 2 ->fontWidth;
 	"Consolas," + fontHeight ->:fontName;
 	Mulk.lang = "ja" ifTrue:
-		[fontName + ",Meiryo," + (fontHeight + 5) ->fontName;
-		font at: #woffx put: 1,
-			at: #woffy put: -2];
+		[fontName + ",Meiryo," + (fontHeight * 1.3) asInteger ->fontName;
+		font at: #woffx put: (fontHeight / 16) asInteger,
+			at: #woffy put: (fontHeight / 8) asInteger negated];
 	font at: #font put: fontName
 **Cmd.viewopen >> main: args
 	OptionParser new init: "suf:F:" ->:op, parse: args ->args;
@@ -53,10 +53,9 @@ Windowsでのみ動作可。
 
 	op at: 'F' ->:opt, nil?
 		ifTrue:
-			[16 ->:fw;
-			op at: 'f' ->opt, notNil? ifTrue: [opt asInteger ->fw];
-			fw * Win32 dpi // 96]
-		ifFalse: [opt asInteger] ->fw;
+			[op at: 'f' ->opt, nil? ifTrue: [16] ifFalse: [opt asInteger],
+				* Win32 dpi // 96]
+		ifFalse: [opt asInteger] ->:fw;
 	self setupFont: fw;
 	
 	0 ->:bottomGap;
@@ -67,7 +66,7 @@ Windowsでのみ動作可。
 			25 ->:h]
 		ifFalse:
 			[Win32 workArea ->:workArea;
-			workArea width // (81 * fontWidth) ->:track;
+			workArea width // (81 * fontWidth) min: 3 ->:track;
 			81 * track - 1 ->w;
 			workArea height - Win32 frameReserveHeight - bottomGap 
 				// fontHeight - 1 ->h];

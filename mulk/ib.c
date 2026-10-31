@@ -1,6 +1,6 @@
 /*
 	image builder.
-	$Id: mulk ib.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk ib.c 1685 2026-10-22 Thu 17:20:41 kt $
 */
 
 #include "std.h"
@@ -451,6 +451,7 @@ static void regist_builtin_command(void)
 	om_value=symbol_new("value:");
 	om_at_put=symbol_new("at:put:");
 	om_byteAt=symbol_new("byteAt:");
+	om_not=symbol_new("not");
 	om_breaksp=symbol_new("breaksp:");
 	
 	/* ib internal */
@@ -586,14 +587,14 @@ static void gen_push_literal(object o)
 	gen1(PUSH_LITERAL_INST,literal_new(o));
 }
 
-static void gen_send(int super_p,int narg,object selector)
+static void gen_send(int super_p,int argc,object selector)
 {
 	int opcode;
 	
 	if(super_p) opcode=SEND_SUPER_INST;
 	else opcode=SEND_INST;
 
-	gen2(opcode,narg,literal_new(selector));
+	gen2(opcode,argc,literal_new(selector));
 }
 
 /**/
@@ -777,18 +778,18 @@ static int parse_binary_expression(void)
 
 static void parse_keyword_message(int super_p)
 {
-	int narg;
+	int argc;
 	struct xbarray keyword;
 
-	narg=0;
+	argc=0;
 	xbarray_init(&keyword);
 	while(next_token==tKEYWORD_SELECTOR) {
 		xbarray_adds(&keyword,parse_token_str(tKEYWORD_SELECTOR));
 		parse_binary_expression();
-		narg++;
+		argc++;
 	}
 	xbarray_add(&keyword,'\0');
-	gen_send(super_p,narg,symbol_new(keyword.elt));
+	gen_send(super_p,argc,symbol_new(keyword.elt));
 	xbarray_free(&keyword);
 }
 
@@ -971,7 +972,7 @@ static void method_command(void)
 	object selector,method;
 	struct xbarray keyword;
 	char buf[MAX_STR_LEN];
-	int statement_exist_p,prim,narg,size;
+	int statement_exist_p,prim,argc,size;
 	
 	heap_init(&heap);
 	xarray_init(&local_vars);
@@ -1006,7 +1007,7 @@ static void method_command(void)
 		lex_error("illegal selector");
 	}
 
-	narg=local_vars.size-1;
+	argc=local_vars.size-1;
 	
 	if(dump_method_p) {
 		log_f("**method %s >> ",om_describe(buf,belong_class));
@@ -1041,7 +1042,7 @@ static void method_command(void)
 	
 	method->method.belong_class=belong_class;
 	method->method.selector=selector;
-	method->method.attr=sint(narg|(prim<<METHOD_PRIM_POS)
+	method->method.attr=sint(argc|(prim<<METHOD_PRIM_POS)
 		|(local_vars.size<<METHOD_CONTEXT_SIZE_POS));
 	method->method.bytecode_size=sint(bytecode.size);
 	memcpy(method->method.u.literal,literal.elt,literal.size*sizeof(object));

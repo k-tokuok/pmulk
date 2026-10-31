@@ -1,5 +1,5 @@
 output lines that match a fixed string
-$Id: mulk fgrep.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk fgrep.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 固定文字列にマッチする行を出力する
 
 *[man]
@@ -32,7 +32,6 @@ grepと異なり正規表現は使えないが、より高速。
 	f -- 標準入力をファイル名列として、それぞれのファイルに対して検索する。
 
 *fgrep tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.fgrep instanceVars:
 		"pat pattail patsize skip matchBlock lineNo? file? fileName"
 **Cmd.fgrep >> match?: s

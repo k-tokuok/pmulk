@@ -1,5 +1,5 @@
 かな漢字変換日本語インプットメソッド
-$Id: mulk skk.m 1623 2026-07-19 Sun 20:48:51 kt $
+$Id: mulk skk.m 1672 2026-10-09 Fri 20:10:38 kt $
 
 *[man]
 .caption 書式
@@ -56,12 +56,13 @@ azikについてはマニュアルトピックazikを参照のこと。
 wb上であれば続けて漢字を入力し'!'以降を実行することで辞書登録出来る。
 
 *import.@
-	Mulk import: #("optparse" "csvrd" "pi" "mtr")
+	Mulk import: #("csvrd" "pi" "mtr")
 
 *Skk.class class.@
 	Mulk includesKey?: #Skk, ifFalse: [Mulk addGlobalVar: #Skk];
 	Object addSubclass: #Skk.class instanceVars: 
-		"log? rkDict chunkDict mtr extraHenkanDict pDict tDict updateCount"
+		"log? console" 
+		+ " rkDict chunkDict mtr extraHenkanDict pDict tDict updateCount"
 		+ " mode queue ungetQueue"
 		+ " interm intermBacking intermX intermY intermMaxWidth"
 		+ " curX curY rkpos"
@@ -95,6 +96,7 @@ wb上であれば続けて漢字を入力し'!'以降を実行することで辞
 		self save]
 **Skk.class >> init: logArg?
 	logArg? ->log?;
+	Console ->console;
 	self comment: "start";
 	"skkdict.mpi" asWorkFile ->:f, readableFile? ifFalse: 
 		["skkut.init" runCmd];
@@ -110,7 +112,7 @@ wb上であれば続けて漢字を入力し'!'以降を実行することで辞
 	#ascii ->mode;
 	0 ->updateCount;
 	WideCharArray new ->interm;
-	Console width min: 80, - 1 ->cadetsWidth;
+	console width min: 80, - 1 ->cadetsWidth;
 	3 ->singleHenkan
 **Skk.class >> personalDictAt: keyArg
 	tDict at: keyArg ifAbsent: [nil] ->:result;
@@ -151,13 +153,13 @@ wb上であれば続けて漢字を入力し'!'以降を実行することで辞
 
 **interm control.
 ***Skk.class >> resumeInterm
-	Console gotoX: intermX Y: intermY;
-	Console put: intermBacking
+	console gotoX: intermX Y: intermY;
+	console put: intermBacking
 ***Skk.class >> showInterm
 	intermBacking nil? ifTrue:
-		[Console curX ->curX ->intermX;
-		Console curY ->curY ->intermY];
-	intermX + interm width >= (Console width - 1) ifTrue:
+		[console curX ->curX ->intermX;
+		console curY ->curY ->intermY];
+	intermX + interm width >= (console width - 1) ifTrue:
 		[intermBacking notNil? ifTrue: 
 			[self resumeInterm;
 			nil ->intermBacking];
@@ -165,25 +167,25 @@ wb上であれば続けて漢字を入力し'!'以降を実行することで辞
 			ifTrue: [162]
 			ifFalse: [intermX >= 81 ifTrue: [81] ifFalse: [0]] ->intermX;
 		intermY + 1 ->intermY;
-		intermY = Console height ifTrue: [intermY - 1 ->intermY]];
+		intermY = console height ifTrue: [intermY - 1 ->intermY]];
 	intermBacking nil? ifTrue:
-		[Console charsX: intermX Y: intermY size: Console width - intermX - 1
+		[console charsX: intermX Y: intermY size: console width - intermX - 1
 			->intermBacking;
 		0 ->intermMaxWidth];
 	interm width ->:iw;
-	Console gotoX: intermX Y: intermY;
-	Console put: interm asString;
+	console gotoX: intermX Y: intermY;
+	console put: interm asString;
 	intermMaxWidth - iw ->:sp, > 0
 		ifTrue:
-			[Console putSpaces: sp;
-			Console gotoX: intermX + iw Y: intermY]
+			[console putSpaces: sp;
+			console gotoX: intermX + iw Y: intermY]
 		ifFalse: [iw ->intermMaxWidth]
 ***Skk.class >> eraseInterm
 	interm size: 0;
 	intermBacking notNil? ifTrue:
 		[self resumeInterm;
 		nil ->intermBacking;
-		Console gotoX: curX Y: curY]
+		console gotoX: curX Y: curY]
 		
 **Skk.class >> reset
 	nil ->rkpos;
@@ -255,7 +257,7 @@ wb上であれば続けて漢字を入力し'!'以降を実行することで辞
 	[cadetPrompts at: pos ->:cons;
 	interm size: 0, addString: cons car;
 	self showInterm;
-	Console rawFetch ->:ch;
+	console rawFetch ->:ch;
 	ch = ' ' ifTrue:
 		[pos + 1 min: cadetPrompts size - 1 ->pos;
 		nil ->ch];
@@ -356,7 +358,7 @@ wb上であれば続けて漢字を入力し'!'以降を実行することで辞
 	self showInterm
 **Skk.class >> cycle
 	ungetQueue empty?
-		ifTrue: [Console rawFetch ->:ch]
+		ifTrue: [console rawFetch ->:ch]
 		ifFalse: 
 			[ungetQueue first ->ch;
 			ungetQueue removeFirst];

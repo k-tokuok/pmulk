@@ -1,5 +1,5 @@
 dump list
-$Id: mulk dump.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk dump.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ダンプリスト
 *[man]
 **#en
@@ -22,7 +22,6 @@ Print a hexadecimal dump list of standard input.
 	h -- アドレスを16進で出力する。
 
 *dump tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.dump instanceVars: "hex? buf bufSize addr"
 **Cmd.dump >> write
 	Out put: (hex? ifTrue: [addr asHexString] ifFalse: [addr]) width: 7;

@@ -1,5 +1,5 @@
 disk usage
-$Id: mulk du.m 1535 2026-02-05 Thu 14:59:43 kt $
+$Id: mulk du.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ディスク使用量
 
 *[man]
@@ -31,7 +31,7 @@ If the directory is omitted, the usage below the current directory is displayed.
 	w WIDTH -- 数値の幅を指定する。省略時は11とする。
 
 *du tool.@
-	Mulk import: #("optparse" "numlnwr");
+	Mulk import: "numlnwr";
 	Object addSubclass: #Cmd.du instanceVars:
 		"rootDir all? summary? kilo? writer"
 **Cmd.du >> print: file size: size

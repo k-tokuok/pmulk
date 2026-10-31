@@ -1,5 +1,5 @@
 debugger
-$Id: mulk debug.m 1518 2026-01-11 Sun 18:35:02 kt $
+$Id: mulk debug.m 1685 2026-10-22 Thu 17:20:41 kt $
 #ja デバッガ
 
 *[man]
@@ -80,7 +80,7 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 	v -- デバッガの動作ログを表示する。
 
 *import.@
-	Mulk import: #("repl" "optparse")
+	Mulk import: #("repl" "methdlib")
 
 *kernel overwrite.
 **Block.
@@ -91,40 +91,6 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 	
 **Process >> fp
 	fp!
-
-**Method.
-***Method >> extTempSize
-	attr >> 4 & 0xff!
-***Method >> contextSize
-	attr >> 12 & 0xff!
-***Method >> primCode
-	attr >> 20!
-***Method >> primitive?
-	self primCode <> 0x3ff {METHOD_MAX_PRIM}!
-***Method >> primName
-	self primCode ->:code;
-	code < 0x200 {METHOD_INSTANCE_VAR_GETTER} ifTrue:
-		[MethodCompiler.primitiveTable keysAndValuesDo:
-			[:k :v
-			v = code ifTrue: [k!]]];
-	code < 0x300 {METHOD_INSTANCE_VAR_SETTER} ifTrue:
-		["getInstanceVar " + (code - 0x200)!];
-	"setInstanceVar " + (code - 0x300)!
-***Method >> literalSize
-	self basicSize - 4!
-***Method >> literalAt: ix
-	self basicAt: ix + 4!
-***Method >> bytecodeStart
-	self literalSize * Kernel ptrByteSize!
-***Method >> varName: ix
-	ix = 0 ifTrue: ["self"!];
-	ix - 1 ->ix;
-	ix < self nargs ifTrue: ["a" + ix!];
-	"t" + (ix - self nargs)!
-***Method >> nvars
-	self contextSize ->:result, = 0 ifTrue:
-		[self nargs + 1 + self extTempSize ->result];
-	result!
 
 **AbstractContext >> method
 	method!
@@ -138,143 +104,6 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 **StackContext >> varAt: ixArg put: valueArg
 	process stack at: fp + ixArg put: valueArg
 
-*Debug.GlobalObjectDict.class.@
-	Object addSubclass: #Debug.GlobalObjectDict.class instanceVars: "dict"
-**Debug.GlobalObjectDict.class >> init
-	Dictionary new ->dict;
-	#(Nil Boolean Number String Class) ->:avoid;
-	Mulk keysAndValuesDo:
-		[:k :v
-		avoid anySatisfy?: [:c v kindOf?: c], ifFalse: [dict at: v put: k]]
-**Debug.GlobalObjectDict.class >> explain: arg
-	dict at: arg ifAbsent: [arg describe!], asString!
-	
-**@
-	Mulk at: #Debug.GlobalObjectDict put: Debug.GlobalObjectDict.class new
-	
-*Debug.Inst class.@
-	Object addSubclass: #Debug.Inst instanceVars: 
-		"method pos code size opr1 opr2 lopr"
-**accessing.
-***Debug.Inst >> method
-	method!
-***Debug.Inst >> pos
-	pos!
-***Debug.Inst >> code
-	code!
-***Debug.Inst >> opr1
-	opr1!
-***Debug.Inst >> opr2
-	opr2!
-***Debug.Inst >> lopr
-	lopr!
-***Debug.Inst >> size
-	size!
-***Debug.Inst >> pushLiteral?
-	code = #pushLiteral | (code = #pushLiteralShort) 
-		| (code = #pushCommonLiteral)!
-***Debug.Inst >> send?
-	code = #send | (code = #sendSuper) | (code = #send0Short) 
-		| (code = #send1Short) | (code = #sendCommon)!
-	
-**Debug.Inst >> decodeOpcode
-	method bytecodeAt: pos ->:byte;
-	byte >> 4 ->:hi;
-	byte & 0xf ->:lo;
-	1 ->size;
-	hi = 0 ifTrue:
-		[#( #pushInstanceVar #pushContextVar #pushTempVar #pushLiteral
-			#setInstanceVar #setContextVar #setTempVar #branchBackward
-			#drop #exit #return #dup) at: lo ->code;
-		lo <= 7 ifTrue:
-			[method bytecodeAt: pos + 1 ->opr1;
-			2 ->size]!];
-	hi = 4 ifTrue:
-		[#(	#branchForward #branchTrueForward #branchFalseForward #startTimesDo
-			#timesDo #break) at: lo ->code;
-		lo <= 2 ifTrue:
-			[method bytecodeAt: pos + 1 ->opr1;
-			2 ->size];
-		lo = 4 ifTrue:
-			[method bytecodeAt: pos + 1 ->opr1;
-			method bytecodeAt: pos + 2 ->opr2;
-			3 ->size]!];
-	#(	nil #send #sendSuper #block nil #pushInstanceVarShort
-		#pushContextVarShort #pushTempVarShort #pushLiteralShort
-		#setInstanceVarShort #setContextVarShort #setTempVarShort
-		#send0Short #send1Short #sendCommon #pushCommonLiteral) at: hi ->code;
-	lo ->opr1;
-	hi <= 3 ifTrue:
-		[method bytecodeAt: pos + 1 ->opr2;
-		2 ->size]
-**Debug.Inst >> decodePushCommonLiteral
-	--refer MethodCompiler.CG >> genPushLiteral:
-	#(0 1 2 -1 nil true false) at: opr1 ->lopr;
-	nil ->opr1
-**Debug.Inst >> decodeSendCommon
-	--refer MethodCompiler.CG >> genSend:narg:
-	#(#= #+ #< #nil? #notNil? #_inc #at: #value: #at:put: #byteAt:) at: opr1
-		->lopr;
-	#(1 1 1 0 0 0 1 1 2 1) at: opr1 ->opr1
-**Debug.Inst >> decodeOperand
-	#(#pushContextVar #pushTempVar #setContextVar #setTempVar
-		#pushContextVarShort #pushTempVarShort #setContextVarShort
-		#setTempVarShort) includes?: code, 
-		ifTrue: [method varName: opr1 ->opr1!];
-	#(#pushInstanceVar #setInstanceVar #pushInstanceVarShort 
-		#setInstanceVarShort) includes?: code, 
-		ifTrue: [method belongClass allInstanceVars at: opr1 ->opr1!];
-	code = #pushLiteral | (code = #pushLiteralShort) ifTrue:
-		[method literalAt: opr1 ->lopr;
-		nil ->opr1!];
-	code = #send | (code = #sendSuper) ifTrue:
-		[method literalAt: opr2 ->lopr;
-		nil ->opr2!];
-	code = #send0Short | (code = #send1Short) ifTrue:
-		[method literalAt: opr1 ->lopr;
-		code = #send0Short ifTrue: [0] ifFalse: [1] ->opr1!];
-	code = #pushCommonLiteral ifTrue: [self decodePushCommonLiteral!];
-	code = #sendCommon ifTrue: [self decodeSendCommon!];
-	code = #branchBackward ifTrue: [pos + size - opr1 ->opr1!];
-	#(#branchForward #branchTrueForward #branchFalseForward) includes?: code,
-		ifTrue: [pos + size + opr1 ->opr1!];
-	code = #block | (code = #timesDo) ifTrue: [pos + size + opr2 ->opr2!]
-
-**Debug.Inst >> = objectArg
-	objectArg kindOf?: Debug.Inst, ifFalse: [false!];
-	self hash <> objectArg hash ifTrue: [false!];
-	objectArg method ->:m;
-	method belongClass name = m belongClass name,
-		and: [method selector = m selector],
-		and: [pos = objectArg pos]!
-**Debug.Inst >> initMethod: methodArg pos: posArg
-	methodArg ->method;
-	posArg ->pos;
-	self decodeOpcode;
-	self decodeOperand;
-	self hash: method belongClass name hash ^ method selector hash 
-		^ (pos & 0xfffff)
-		
-**Debug.Inst >> explain
-	StringWriter new ->:wr;
-	wr put: pos, put: ' ', put: code;
-	opr1 notNil? ifTrue: [wr put: ' ', put: opr1];
-	opr2 notNil? ifTrue: [wr put: ',', put: opr2];
-
-	self pushLiteral? 
-		ifTrue: [wr put: ' ', put: (Debug.GlobalObjectDict explain: lopr)];
-	self send? ifTrue: [wr put: ',', put: lopr describe];
-	wr asString!
-
-**Method >> dump
-	self primitive? ifTrue: 
-		[Out putLn: "primitive: " + self primName];
-	0 ->:p;
-	[p < bytecodeSize] whileTrue:
-		[Debug.Inst new initMethod: self pos: p ->:i;
-		Out putLn: i explain;
-		p + i size ->p]
-	
 *Debug.Frame class.@
 	Object addSubclass: #Debug.Frame 
 		instanceVars: "process method context fp sp ip inst"
@@ -305,7 +134,7 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 			context method ->method];
 	ip - method bytecodeStart ->ip
 **Debug.Frame >> instAt: pos
-	Debug.Inst new initMethod: method pos: pos!
+	Method.Inst new initMethod: method pos: pos!
 **Debug.Frame >> inst
 	inst nil? ifTrue: [self instAt: ip ->inst];
 	inst!
@@ -341,18 +170,18 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 	m belongClass = Writer ifTrue: [true!];
 	false!
 **Debug.Frame >> stepSendInst
-	self at: inst opr1 negated - 1 ->:r;
+	self at: inst argc negated - 1 ->:r;
 	r class ->:rc;
 	inst code = #sendSuper ifTrue: [rc superclass ->rc];
-	inst lopr ->:sel;	
+	inst literal ->:sel;	
 	rc findPerformMethod: sel ->:m;
 	(rc = Block) & ((sel = #value) | (sel = #value:) | (sel = #value:value:)
 			| (sel = #value:value:value:) | (sel = #valueArgs:)) ifTrue:
 		[r context method ->:bm;
-		Debug.Inst new initMethod: bm pos: r start - bm bytecodeStart!];
+		Method.Inst new initMethod: bm pos: r start - bm bytecodeStart!];
 	self debugUses?: m, or: [m primitive?], 
 		ifTrue: [self instAt: ip + inst size!];
-	Debug.Inst new initMethod: m pos: 0!
+	Method.Inst new initMethod: m pos: 0!
 **Debug.Frame >> exitInst
 	inst code = #exit | (context kindOf?: StackContext)
 		ifTrue: [self upFrame]
@@ -361,16 +190,16 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 **Debug.Frame >> stepInst
 	inst code ->:c;
 	c = #branchBackward, | (c = #branchForward) ifTrue: 
-		[self instAt: inst opr1!];
+		[self instAt: inst label!];
 	c = #branchTrueForward, | (c = #branchFalseForward) 
 		and: [self at: -1, = (c = #branchTrueForward)],
-		ifTrue: [self instAt: inst opr1!];
+		ifTrue: [self instAt: inst label!];
 	inst send? ifTrue: [self stepSendInst!];
 	c = #return | (c = #exit) ifTrue: [self exitInst!];
-	c = #block ifTrue: [self instAt: inst opr2!];
+	c = #block ifTrue: [self instAt: inst label!];
 	c = #timesDo ifTrue:
 		[self at: -1, >= (self at: -2) ifTrue: 
-			[self instAt: inst opr2!]];
+			[self instAt: inst label!]];
 	self instAt: ip + inst size!
 **Debug.Frame >> nextInst
 	inst send? ifTrue: [self instAt: ip + inst size!];
@@ -400,7 +229,7 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 **Debug.Breakpoint >> reinit
 	inst method ->:m;
 	debug findMethodInClass: m belongClass name selector: m selector ->m;
-	Debug.Inst new initMethod: m pos: inst pos ->inst
+	Method.Inst new initMethod: m pos: inst pos ->inst
 **Debug.Breakpoint >> enable
 	enable? ifTrue: [self!];
 	debug log: "enable " + self;
@@ -497,7 +326,7 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 		[self findMethodInClass: args first asSymbol 
 			selector: (args at: 1) asSymbol ->:m;
 		argc = 3 ifTrue: [(args at: 2) asInteger] ifFalse: [0] ->:pos;
-		Debug.Inst new initMethod: m pos: pos ->inst];
+		Method.Inst new initMethod: m pos: pos ->inst];
 	self createBreakpoint: #user inst: inst, enable
 ***Debug.class >> command.where
 	frames size ->:sz, timesDo:
@@ -608,7 +437,7 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 	args size = 3 ifTrue: [args at: 2, asInteger] ifFalse: [0] ->:pos;
 	Debug findMethodInClass: args first asSymbol 
 		selector: (args at: 1) asSymbol ->:m;
-	Debug.Inst new initMethod: m pos: pos ->:i;
+	Method.Inst new initMethod: m pos: pos ->:i;
 	Debug createBreakpoint: #user inst: i
 **Cmd.debug >> main.r: args
 	args empty? ifTrue: [nil] ifFalse: [args first asInteger] ->:arg;

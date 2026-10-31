@@ -1,5 +1,5 @@
 win32 api wrapper
-$Id: mulk win32.m 1669 2026-10-04 Sun 20:28:39 kt $
+$Id: mulk win32.m 1670 2026-10-05 Mon 21:00:14 kt $
 #ja
 
 *[man]
@@ -271,8 +271,8 @@ Ctrl+Shift+Vキーのイベントを送信する。
 	DL call: #GetConsoleTitleA with: oldname with: oldname size;
 	"mulk-" + (DL call: #GetCurrentProcessId) ->:name;
 	DL call: #SetConsoleTitleA with: name;
-	0.1 sleep;
-	DL call: #FindWindowA with: 0 with: name ->:result;
+	[DL call: #FindWindowA with: 0 with: name ->:result, = 0] whileTrue:
+		[0.01 sleep];
 	DL call: #SetConsoleTitleA with: oldname;
 	result!	
 ***[man.m]

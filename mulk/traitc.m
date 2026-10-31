@@ -1,5 +1,5 @@
 TraitCount class
-$Id: mulk traitc.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk traitc.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja
 *[man]
 **#en
@@ -21,7 +21,7 @@ Base class for tools that count trait of file.
 .summary wordc
 
 *TraitCount class.@
-	Mulk import: #("optparse" "numlnwr");
+	Mulk import: "numlnwr";
 	Object addSubclass: #TraitCount
 **TraitCount >> main: args
 	OptionParser new init: "fw:" ->:op, parse: args ->args;

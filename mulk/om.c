@@ -1,6 +1,6 @@
 /*
 	object memory.
-	$Id: mulk om.c 1666 2026-10-02 Fri 10:31:42 kt $
+	$Id: mulk om.c 1685 2026-10-22 Thu 17:20:41 kt $
 */
 
 #include "std.h"
@@ -235,6 +235,7 @@ object om_at;
 object om_value;
 object om_at_put;
 object om_byteAt;
+object om_not;
 object om_breaksp;
 
 /**/

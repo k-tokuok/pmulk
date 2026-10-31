@@ -1,6 +1,6 @@
 /*
 	object memory.
-	$Id: mulk om.h 1518 2026-01-11 Sun 18:35:02 kt $
+	$Id: mulk om.h 1685 2026-10-22 Thu 17:20:41 kt $
 */
 
 typedef union om *object;
@@ -98,7 +98,11 @@ union om {
 ((sint_val(m->method.attr)&METHOD_PRIM_MASK)>>METHOD_PRIM_POS)
 #define METHOD_BYTECODE_START(m) ((HEADER_SIZE(m)-SIZE_METHOD)*sizeof(object))
 		object attr;
-#define METHOD_BYTECODE_SIZE(m) sint_val(m->method.bytecode_size)
+#define METHOD_BYTECODE_SIZE_MASK 0xfff
+#define METHOD_BYTECODE_SIZE(m) \
+(sint_val(m->method.bytecode_size)&METHOD_BYTECODE_SIZE_MASK)
+#define METHOD_NMID_POS 12
+#define METHOD_NMID(m) (sint_val(m->method.bytecode_size)>>METHOD_NMID_POS)
 		object bytecode_size;
 		union {
 			object literal[1];
@@ -115,7 +119,6 @@ union om {
 
 		object stack;
 		object sp;
-		object sp_used;
 		object sp_max;
 		object fp;
 		
@@ -123,18 +126,19 @@ union om {
 		object interrupt_block;
 	} process;
 	
-#define SIZE_CONTEXT 2
+#define SIZE_CONTEXT 3
 	struct context {
 		OHEADER;
 		object method;
 		object sp;
+		object ep;
 		object vars[1];
 	} context;
 
 	struct block {
 		OHEADER;
 		object context;
-		object narg;
+		object argc;
 		object start;
 	} block;
 
@@ -246,6 +250,7 @@ extern object om_at;
 extern object om_value;
 extern object om_at_put;
 extern object om_byteAt;
+extern object om_not;
 extern object om_breaksp;
 
 /* utility */

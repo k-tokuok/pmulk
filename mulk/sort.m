@@ -1,5 +1,5 @@
 sort lines
-$Id: mulk sort.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk sort.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 行単位で整列する
 
 *[man]
@@ -31,7 +31,7 @@ Outputs the contents of the standard input in line units.
 .summary csvrd
 
 *sort tool.@
-	Mulk import: #("optparse" "csvrd");
+	Mulk import: "csvrd";
 	Object addSubclass: #Cmd.sort
 
 **Cmd.sort >> asInteger: s

@@ -1,5 +1,5 @@
 skkユーティリティ
-$Id: mulk skkut.m 1505 2025-12-29 Mon 20:00:53 kt $
+$Id: mulk skkut.m 1693 2026-10-28 Wed 21:31:28 kt $
 
 *[man]
 .caption 書式
@@ -93,7 +93,8 @@ DICTが存在しない場合頻度情報のみから辞書を生成する。
 	
 	self addInvalidChars: OldChars oldstr;
 	invalidCharSet remove: '龍';
-	invalidCharSet remove: '凛'
+	invalidCharSet remove: '凛';
+	invalidCharSet remove: '藝'
 ***Cmd.skkut >> invalidateSymbols
 	--きごう
 	self addInvalidChars: "〆…‥〓―‐♂♀※〒℃°′″¢£§¶†‡Å‰Ц♪♯♭☆★○●◎□■◇◆△▲▽▼→←↑↓ヽヾゞ〃仝々゛゜“”´｀¨＾∪∩∧∨¬∞∝∽∠⌒≡≒≠≦≧≪≫∴∵∫×÷±（）〔〕［］｛｝〈〉《》「」『』【】＋＝＜＞＃＊＠／＼￥＄％＆、。，．・：；？！‘’｜〇ー￣＿";

@@ -1,12 +1,11 @@
 #
 #	makefile for gnu toolchain.
-#	$Id: mulk makefile 1601 2026-05-18 Mon 21:58:04 kt $
+#	$Id: mulk makefile 1698 2026-10-31 Sat 20:48:07 kt $
 #
 #	make hostos={cygwin,linux,macosx,minix,freebsd,netbsd,illumos,windows}
 #		[dl=on|off] [term=on|off] [view=on|off|sdl] [xft=on|off] 
-#		[setup=setup.m] [cross=|wine]
+#		[build=build.m] [cross=|wine]
 #		[debug=off|on] [disableSendCommon=off|on]
-#		[target=xxx setup=xxx sall]
 #	The former is the default.
 #	
 
@@ -192,15 +191,11 @@ mulkprim.wk: $(mulkprims_all)
 
 xc.a: std.o heap.o xbarray.o xctype.o splay.o xgetopt.o log.o xarray.o \
 	cqueue.o iqueue.o xwchar.o coord.o csplit.o vkey.o \
-	om.o omd.o gc.o prim.o ir.o lex.o \
+	om.o omd.o gc.o prim.o ir.o lex.o nm0.o \
 	$(mulkprims_all:%.c=%.o) \
 	$(xcobjs)
 	rm -f $@
 	$(ar) -r $@ $+
-
-mulk=mulk$(exe)
-$(mulk): mulk.o mulkprim.o xc.a
-	$(dolink)
 
 ib=ib$(exe)
 $(ib): ib.o ibprim.o $(ibobjs) xc.a
@@ -217,40 +212,45 @@ ib.wk: $(pp) $(mtoib) base.m
 	cat 2.wk 3.wk >$@
 base.wk: $(pp) base.m
 	$(wine) ./$(pp) $(ppflags) <base.m >$@
-base.mi: $(ib) ib.wk base.wk mulkprim.wk
-	$(wine) ./$(ib) 'Mulk load: "base.wk", save: "$@"'
-mulk.mi: $(mulk) base.mi $(setup)
-	$(wine) ./$(mulk) -ibase.mi 'Mulk load: "$(setup)", save: "$@"'
+base.mi nm.wk nmdef.wk build0.wk build.wk: \
+	$(ib) ib.wk base.wk mulkprim.wk $(build) nmut.m nm.d
+	$(wine) ./$(ib) 'Mulk load: "$(build)"'
+	
+mulk=mulk$(exe)
+$(mulk): mulk.o mulkprim.o nm.o xc.a
+	$(dolink)
+mulk.mi: $(mulk) base.mi build.wk
+	$(wine) ./$(mulk) -ibase.mi 'Mulk load: "build.wk"'
 
 ipp.o: ip.c
-	$(cc) $(cflags) -DIP_PROFILE -o ipp.o ip.c
+	$(cc) $(cflags) -DIP_PROFILE -DIP_VER=1 -o ipp.o ip.c
 mulkp=mulkp$(exe)
 $(mulkp): mulk.o ipp.o mulkprim.o xc.a
 	$(dolink)
 
-icmd.mi: $(mulk) base.mi setup.m
-	$(wine) ./$(mulk) -ibase.mi 'Mulk load: "setup.m", save: "$@"'
+test: $(mulk) mulk.mi unittest.m
+	$(wine) ./$(mulk) unittest base.m
 
-test: $(mulk) icmd.mi unittest.m
-	$(wine) ./$(mulk) -iicmd.mi unittest base.m
-
-#standalone.
-$(target).mi: $(mulk) base.mi $(setup)
-	$(wine) ./$(mulk) -ibase.mi 'Mulk load: "$(setup)", save: "$@"'
-mulks.wk: $(mulk) icmd.mi $(target).mi
-	$(wine) ./$(mulk) -iicmd.mi "mkmulks <$(target).mi >$@"
-targetexe=$(target)$(exe)
-$(targetexe): mulks.o mulkprim.o xc.a
-	$(dolink)
-sall: $(targetexe)
-sclean: clean
-	rm -f $(targetexe)
+mulk0.mi: mulk.exe base.mi build0.wk
+	$(wine) ./$(mulk) -i base.mi 'Mulk load: "build0.wk"'
+	
+#standalone (for now)
+#$(target).mi: $(mulk) base.mi $(setup)
+#	$(wine) ./$(mulk) -ibase.mi 'Mulk load: "$(setup)", save: "$@"'
+#mulks.wk: $(mulk) icmd.mi $(target).mi
+#	$(wine) ./$(mulk) -iicmd.mi "mkmulks <$(target).mi >$@"
+#targetexe=$(target)$(exe)
+#$(targetexe): mulks.o mulkprim.o xc.a
+#	$(dolink)
+#sall: $(targetexe)
+#sclean: clean
+#	rm -f $(targetexe)
 
 #oauthlr.
 oauthlr=oauthlr$(exe)
 $(oauthlr): oauthlr.o xc.a
 	$(dolink)
-	
+
 clean:
 	rm -f *.o *.a *.wk *.mi
 	rm -f $(mulk) $(ib) $(pp) $(mtoib) $(mulkp) $(oauthlr)

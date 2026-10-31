@@ -1,5 +1,5 @@
 output a line of text
-$Id: mulk echo.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk echo.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja テキスト行の出力
 
 *[man]
@@ -23,7 +23,6 @@ Escape sequences in strings are interpreted.
 	l -- 引数毎に改行する。
 
 *echo tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.echo
 **Cmd.echo >> main: args
 	OptionParser new init: "nl" ->:op, parse: args ->args;

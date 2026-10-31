@@ -1,5 +1,5 @@
 interactive command interpreter
-$Id: mulk icmd.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk icmd.m 1676 2026-10-13 Tue 21:38:06 kt $
 #ja 対話用コマンドインタプリタ
 
 *[man]
@@ -7,7 +7,7 @@ $Id: mulk icmd.m 1433 2025-06-03 Tue 21:15:38 kt $
 .caption SYNOPSIS
 	icmd [OPTION] [COMMAND...]
 	icmd.trace (on|off) -- Specify whether to display the stack trace when an error occurs.
-	icmd.next [COMMAND...] -- When the next command is executed, the command specified by the argument is executed instead of the input from the user.
+	icmd.next COMMAND... -- When the next command is executed, the command specified by the argument is executed instead of the input from the user.
 
 .caption DESCRIPTION
 A command interpreter specialized for interactive use, which outputs a prompt (]) prior to command line input.
@@ -24,7 +24,7 @@ If there is an icmd.mc file in the work directory, load it as a startup script a
 .caption 書式
 	icmd [オプション] [コマンド...]
 	icmd.trace (on|off) -- エラー時のスタックトレースの表示の有無を指定する。
-	icmd.next [コマンド...] -- 次のコマンドを実行する時に、ユーザーからの入力の代わりに引数で指定されたコマンドを実行する。
+	icmd.next コマンド... -- 次のコマンドを実行する時に、ユーザーからの入力の代わりに引数で指定されたコマンドを実行する。
 
 .caption 説明
 対話用に特化したコマンドインタプリタで、コマンド行入力に先立ってプロンプト(])を出力する。
@@ -38,7 +38,7 @@ If there is an icmd.mc file in the work directory, load it as a startup script a
 .summary cmd
 
 *import.@
-	Mulk import: #("cmd" "optparse")
+	Mulk import: "cmd"
 
 *icmd tool.@
 	Mulk addGlobalVar: #Cmd.icmd.trace?, set: false;
@@ -63,7 +63,6 @@ If there is an icmd.mc file in the work directory, load it as a startup script a
 		
 	[self getNext ->:s, notNil?] whileTrue:
 		[Cmd.icmd.history notNil? ifTrue: [Cmd.icmd.history addCmd: s];
-		nil ->:exception;
 		cp interruptBlock: ib;
 		[self run: s] on: Error do: 
 			[:e

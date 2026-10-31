@@ -1,5 +1,5 @@
 outline file processing
-$Id: mulk ol.m 1434 2025-06-05 Thu 20:56:36 kt $
+$Id: mulk ol.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja アウトラインファイル処理
 
 *[man]
@@ -41,7 +41,6 @@ In the outline line, you can describe the item name after "*".
 	l -- レベル番号を出力しない。
 
 *ol tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.ol instanceVars: "reader levels"
 		+ " body? levelIndent? header? pick skipAnnex? outlineMark? level?"
 **Cmd.ol >> putBlock

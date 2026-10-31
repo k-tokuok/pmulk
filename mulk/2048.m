@@ -1,5 +1,5 @@
 2048
-$Id: mulk 2048.m 1628 2026-08-06 Thu 21:59:14 kt $
+$Id: mulk 2048.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja
 *[man]
 **#en
@@ -48,7 +48,7 @@ Based on 1024 by Veewo Studio and conceptually similar to Threes by Asher Vollme
 .summary sconsole
 
 *2048 game.@
-	Mulk import: #("console" "matrix" "random" "pi" "optparse");
+	Mulk import: #("console" "matrix" "random" "pi");
 	Object addSubclass: #Cmd.2048 instanceVars: "n table score hiscore hard?"
 **Cmd.2048 >> addPiece
 	table keys selectAsArray: [:s table at: s, nil?] ->:cadets;

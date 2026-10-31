@@ -1,5 +1,5 @@
 text formatting (common components for various office suites)
-$Id: mulk formato.m 1615 2026-06-18 Thu 21:19:44 kt $
+$Id: mulk formato.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja テキスト整形 (各種office suite向け共通部)
 
 *[man]
@@ -11,7 +11,7 @@ A utility class for formatting text by controlling office suite via Python.
 Pythonを通じてオフィススイートを制御し、テキストの書式設定を行うためのユーティリティクラス。
 
 *import.@
-	Mulk import: #("format" "optparse")
+	Mulk import: "format"
 
 *Format.Office class.@
 	Format addSubclass: #Format.Office instanceVars: 

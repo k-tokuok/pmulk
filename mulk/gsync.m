@@ -1,5 +1,5 @@
 sync with Google Drive
-$Id: mulk gsync.m 1613 2026-06-15 Mon 21:58:01 kt $
+$Id: mulk gsync.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja Googleドライブとの同期
 
 *[man]
@@ -43,7 +43,6 @@ SYNCDIRを省略した場合はカレントディレクトリが対象となる�
 .summary gdrive
 
 *@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.gsync instanceVars:
 		"localRoot gdriveRoot consDict synctime gdriveWritten defaultPriory"
 		+ " bin?"

@@ -1,6 +1,6 @@
 /*
 	view for windows.
-	$Id: mulk vieww.c 1662 2026-09-25 Fri 06:14:02 kt $
+	$Id: mulk vieww.c 1694 2026-10-29 Thu 21:02:01 kt $
 */
 
 #include "std.h"
@@ -334,7 +334,11 @@ void view_draw_char(int x,int y,uint64_t wc,int color)
 		buflen=xwchar_to_mbytes(wc,mbytes);
 		buflen=MultiByteToWideChar(codepage,0,mbytes,buflen,buf,
 			WCHAR_MAX_LEN);
-		if(buflen==0) xerror("MultiByteToWideChar failed");
+		if(buflen==0) {
+			/* convert failed */
+			buf[0]=0xfffd;
+			buflen=1;
+		}
 	}
 	SetTextColor(bitmap_dc,wcolor(color));
 	if(wc>=0x80&&jfont!=NULL) {

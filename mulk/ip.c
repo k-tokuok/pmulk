@@ -1,6 +1,6 @@
 /*
 	interpreter.
-	$Id: mulk ip.c 1666 2026-10-02 Fri 10:31:42 kt $
+	$Id: mulk ip.c 1687 2026-10-23 Fri 20:43:33 kt $
 */
 
 #include "std.h"
@@ -15,17 +15,20 @@
 #include "inst.h"
 #include "prim.h"
 
-#define STACK_GAP 300
+#define STACK_MARGIN 256
+#define STACK_FATAL_MARGIN 20
 
 static object cur_process;
 static object cur_method;
 static object cur_context; /* nil to frame on stack */
-static object cur_stack;
+object ip_stack;
 
 static int ip;
-static int sp;
-static int sp_used; /* after last gc */
+int ip_sp;
+static int sp0;
 static int sp_max;
+static int sp_overrun_p;
+
 static int fp;
 #if U64_P
 static uint32_t cycle;
@@ -33,21 +36,18 @@ static uint32_t cycle;
 static uint64_t cycle;
 #endif
 
+/* env -- nesting ip_main environ stack */
+struct env {
+	int ix;
+	jmp_buf restart;
+};
+
+static struct xarray envs;
+static int ep;
+
 static void error(char *msg);
 
 /* process */
-
-static object process_new(int stack_size)
-{
-	object process;
-
-	process=gc_object_new(om_Process,0);
-
-	process->process.stack=gc_object_new(om_FixedArray,stack_size);
-	process->process.sp=sint(0);
-
-	return process;
-}
 
 static void process_sync(void)
 {
@@ -56,9 +56,8 @@ static void process_sync(void)
 	cur_process->process.method=cur_method;
 	gc_refer(cur_process,cur_method);
 	cur_process->process.ip=sint(ip);
-	gc_regist_refnew(cur_stack);
-	cur_process->process.sp=sint(sp);
-	cur_process->process.sp_used=sint(sp_used);
+	gc_regist_refnew(ip_stack);
+	cur_process->process.sp=sint(ip_sp);
 	cur_process->process.sp_max=sint(sp_max);
 	cur_process->process.fp=sint(fp);
 }
@@ -171,25 +170,6 @@ static void switch_method(object m)
 #endif
 }
 
-/* stack */
-
-#define STACK(pos) (cur_stack->farray.elt[pos])
-
-static void push(object o)
-{
-	if(sp==cur_stack->farray.size-STACK_GAP) {
-		STACK(sp++)=o;
-		error("stack overflow.");
-	} else if(sp>=cur_stack->farray.size) xerror("out of spare space in stack");
-
-	STACK(sp++)=o;
-	if(sp>sp_used) {
-		sp_used=sp;
-		if(sp_used>sp_max) sp_max=sp_used;
-	}
-	/* fs is always refnew -- see ip_mark_object */
-}
-
 /* execution context */
 
 static void save(void)
@@ -204,17 +184,18 @@ static void save(void)
 		printf("save %s %s\n",cn,mn);
 	}
 */
-	if(cur_context!=om_nil) push(cur_context);
-	else push(cur_method);
-	push(sint(fp));
-	push(sint(ip));
+	if(cur_context!=om_nil) {
+		PUSH(cur_context)
+	} else PUSH(cur_method);
+	PUSH(sint(fp));
+	PUSH(sint(ip));
 }
 
 static void restore(void)
 {
-	ip=sint_val(STACK(--sp));
-	fp=sint_val(STACK(--sp));
-	cur_context=STACK(--sp);
+	ip=sint_val(STACK(--ip_sp));
+	fp=sint_val(STACK(--ip_sp));
+	cur_context=STACK(--ip_sp);
 /*
 	{
 		char cn[MAX_STR_LEN],mn[MAX_STR_LEN];
@@ -402,19 +383,19 @@ static void i_push_instance_var(int no)
 		xassert(0<=no&&no<size);
 	}
 #endif
-	push(self->gobject.elt[no]);
+	PUSH(self->gobject.elt[no]);
 }
 
 static void i_push_context_var(int no)
 {
 	xassert(cur_context!=om_nil);
 	xassert(0<=no&&no<om_size(cur_context)-SIZE_CONTEXT);
-	push(cur_context->context.vars[no]);
+	PUSH(cur_context->context.vars[no]);
 }
 
 static void i_push_temp_var(int no)
 {
-	push(temp_var(no));
+	PUSH(temp_var(no));
 }
 
 static object literal(int no)
@@ -424,7 +405,7 @@ static object literal(int no)
 
 static void i_push_literal(int no)
 {
-	push(literal(no));
+	PUSH(literal(no));
 }
 
 static void i_set_instance_var(int no)
@@ -440,7 +421,7 @@ static void i_set_instance_var(int no)
 		xassert(0<=no&&no<size);
 	}
 #endif
-	o=STACK(--sp);
+	o=STACK(--ip_sp);
 	self->gobject.elt[no]=o;
 	gc_refer(self,o);
 }
@@ -451,67 +432,77 @@ static void i_set_context_var(int no)
 
 	xassert(cur_context!=om_nil);
 	xassert(0<=no&&no<om_size(cur_context)-SIZE_CONTEXT);
-	val=STACK(--sp);
+	val=STACK(--ip_sp);
 	cur_context->context.vars[no]=val;
 	gc_refer(cur_context,val);
 }
 
 static void i_set_temp_var(int no)
 {
-	STACK(fp+no)=STACK(--sp);
+	STACK(fp+no)=STACK(--ip_sp);
 }
 
-static void i_exit(void)
+static int i_exit(void)
 {
 	object retval;
-	retval=STACK(--sp);
-	sp=fp;
+	retval=STACK(--ip_sp);
+	ip_sp=fp;
+	if(ip_sp==sp0) {
+		PUSH(retval);
+		return TRUE;
+	}
 	restore();
-	push(retval);
+	PUSH(retval);
+	return FALSE;
 }
 
 static int i_return(void)
 {
 	object retval;
-	int retsp;
+	int retsp,retep;
 
-	if(cur_context==om_nil) {
-		i_exit();
-		return FALSE;
-	}
-
-	retval=STACK(--sp);
+	if(cur_context==om_nil) return i_exit();
+	retval=STACK(--ip_sp);
 	retsp=sint_val(cur_context->context.sp);
 
-	if(retsp>sp||STACK(retsp-1)!=cur_context) {
+	if(retsp>ip_sp||STACK(retsp-1)!=cur_context) {
 		error("i_return/illegal context.");
 	}
-	sp=retsp;
-	--sp; /* context mark */
-	if(sp==0) return TRUE; /* note: Mulk.class >> boot: must has block */
+	
+
+	ip_sp=retsp;
+	--ip_sp; /* context mark */
+	retep=sint_val(cur_context->context.ep);
+	if(ip_sp==sp0) {
+		PUSH(retval);
+		return TRUE;
+	}
 	restore();
-	push(retval);
+	PUSH(retval);
+	if(retep!=ep-1) {
+		longjmp(((struct env*)(envs.elt[retep]))->restart,1);
+	}
 	return FALSE;
 }
 
-static int perform(object self,object sel,int narg,object *args,
+static int perform(object self,object sel,int argc,object *args,
 	object *result);
 
-static void send_error(object rec,object err,object sel,int narg,object *args)
+static void send_error(object rec,object err,object sel,int argc,object *args)
 {
 	object fa;
 	int i;
 
-	fa=gc_object_new(om_FixedArray,narg+1);
+	fa=gc_object_new(om_FixedArray,argc+1);
 	fa->farray.elt[0]=sel;
-	for(i=0;i<narg;i++) fa->farray.elt[i+1]=args[i];
+	for(i=0;i<argc;i++) fa->farray.elt[i+1]=args[i];
 	perform(rec,err,1,&fa,NULL);
 }
 
 extern int (*prim_table[])(object self,object *args,object *result);
 static int prim_last_error;
 
-static object perform_method(object rec,object m,int narg,object *args)
+static object perform_method(object rec,object m,int argc,object *args)
 {
 	object result;
 	int prim,ets,i,cs,st;
@@ -532,7 +523,7 @@ static object perform_method(object rec,object m,int narg,object *args)
 			}
 			prim_last_error=st;
 			if(METHOD_BYTECODE_SIZE(m)==0) {
-				send_error(rec,om_primitiveFailed,m->method.selector,narg,args);
+				send_error(rec,om_primitiveFailed,m->method.selector,argc,args);
 				return NULL;
 			}
 		} else if(prim<METHOD_INSTANCE_VAR_SETTER) {
@@ -546,49 +537,65 @@ static object perform_method(object rec,object m,int narg,object *args)
 		}
 	}
 
+	if(sint_val(m->method.bytecode_size)>METHOD_BYTECODE_SIZE_MASK) {
+		/* bytecode compiled method */
+		save();
+		fp=ip_sp;
+		PUSH(rec);
+		for(i=0;i<argc;i++) PUSH(args[i]);
+		/*NMDEBUG printf("call nm_%d\n",METHOD_NMID(m)); */
+		cur_method=m;
+		cur_context=om_nil;
+		(*nm_table[METHOD_NMID(m)-1])(m);
+		result=STACK(--ip_sp);
+		restore();
+		return result;
+	}
+	
 	save();
 	switch_method(m);
 	cs=METHOD_CONTEXT_SIZE(m);
 	if(cs==0) {
-		fp=sp;
-		push(rec);
-		for(i=0;i<narg;i++) push(args[i]);
+		fp=ip_sp;
+		PUSH(rec);
+		for(i=0;i<argc;i++) PUSH(args[i]);
 		ets=METHOD_EXT_TEMP_SIZE(m);
-		for(i=0;i<ets;i++) push(om_nil);
+		for(i=0;i<ets;i++) PUSH(om_nil);
 		cur_context=om_nil;
 	} else {
 		cur_context=gc_object_new(om_Context,cs);
-		push(cur_context); /* marker */
+		PUSH(cur_context); /* marker */
 		cur_context->context.method=m;
-		cur_context->context.sp=sint(sp);
+		cur_context->context.sp=sint(ip_sp);
+		cur_context->context.ep=sint(ep-1);
 		cur_context->context.vars[0]=rec;
-		for(i=0;i<narg;i++) cur_context->context.vars[i+1]=args[i];
-		fp=sp;
+		for(i=0;i<argc;i++) cur_context->context.vars[i+1]=args[i];
+		fp=ip_sp;
 	}
 	ip=METHOD_BYTECODE_START(m);
 	return NULL;
 }
 
-static int perform(object rec,object sel,int narg,object *args,object *resultp)
+static int perform(object rec,object sel,int argc,object *args,object *resultp)
 {
 	object m,result;
 
 	m=find_method(om_class(rec),sel);
-	if(m==NULL||narg!=METHOD_ARGC(m)) return FALSE;
-	result=perform_method(rec,m,narg,args);
+	if(m==NULL||argc!=METHOD_ARGC(m)) return FALSE;
+	result=perform_method(rec,m,argc,args);
 	if(resultp==NULL) {
 		xassert(result==NULL);
 	} else *resultp=result;
 	return TRUE;
 }
 
-static void xsend(int super_p,object sel,int narg)
+static void xsend(int super_p,object sel,int argc)
 {
 	object rec,cl,m,result,args[METHOD_MAX_ARG];
 	int i;
 
-	for(i=0;i<narg;i++) args[narg-1-i]=STACK(--sp);
-	rec=STACK(--sp);
+	for(i=0;i<argc;i++) args[argc-1-i]=STACK(--ip_sp);
+	rec=STACK(--ip_sp);
 	if(super_p) {
 		cl=cur_method->method.belong_class->xclass.superclass;
 		xassert(cl!=om_nil);
@@ -596,21 +603,21 @@ static void xsend(int super_p,object sel,int narg)
 
 	m=find_method(cl,sel);
 	if(m==NULL) {
-		send_error(rec,om_doesNotUnderstand,sel,narg,args);
+		send_error(rec,om_doesNotUnderstand,sel,argc,args);
 		return;
 	}
-	result=perform_method(rec,m,narg,args);
+	result=perform_method(rec,m,argc,args);
 	if(result!=NULL) {
-		push(result);
+		PUSH(result);
 	}
 }
 
-static void i_send(int super_p,int narg,int selpos)
+static void i_send(int super_p,int argc,int selpos)
 {
-	xsend(super_p,literal(selpos),narg);
+	xsend(super_p,literal(selpos),argc);
 }
 
-static void i_block(int narg,int size)
+static void i_block(int argc,int size)
 {
 	object block;
 
@@ -618,9 +625,9 @@ static void i_block(int narg,int size)
 
 	block=gc_object_new(om_Block,0);
 	block->block.context=cur_context;
-	block->block.narg=sint(narg);
+	block->block.argc=sint(argc);
 	block->block.start=sint(ip);
-	push(block);
+	PUSH(block);
 	ip+=size;
 }
 
@@ -632,27 +639,28 @@ static void i_branch(int off)
 static void i_branch_cond(int cond,int off)
 {
 	object o;
-	o=STACK(sp-1);
+	o=STACK(ip_sp-1);
 	if(!(o==om_true||o==om_false)) {
 		error("i_branch_cond/reciever is not Boolean.");
 	}
 	if(o==om_boolean(cond)) i_branch(off);
-	else --sp;
+	else --ip_sp;
 }
 
 static void i_send_equal(void)
 {
 	object self,arg;
 	int selfsz;
-	self=STACK(sp-2);
-	arg=STACK(sp-1);
+	self=STACK(ip_sp-2);
+	arg=STACK(ip_sp-1);
 	selfsz=om_size(self);
-	if((selfsz==SIZE_SINT&&sint_p(arg))
+	if(self==arg
+		||(selfsz==SIZE_SINT&&sint_p(arg))
 		||selfsz==SIZE_SYMBOL
 		||self==om_true||self==om_false
-		||(selfsz<SIZE_LAST&&self->gobject.xclass==om_Char)) {
-		sp-=2;
-		push(om_boolean(self==arg));
+		||(selfsz<SIZE_LAST&&(self->gobject.xclass==om_Char||self->gobject.xclass==om_Class))) {
+		ip_sp-=2;
+		PUSH(om_boolean(self==arg));
 		return;
 	}
 
@@ -663,13 +671,13 @@ static void i_send_plus(void)
 {
 	object self,arg;
 	int ans;
-	self=STACK(sp-2);
-	arg=STACK(sp-1);
+	self=STACK(ip_sp-2);
+	arg=STACK(ip_sp-1);
 	if(sint_p(self)&&sint_p(arg)) {
 		ans=sint_val(self)+sint_val(arg);
 		if(sint_range_p(ans)) {
-			sp-=2;
-			push(sint(ans));
+			ip_sp-=2;
+			PUSH(sint(ans));
 			return;
 		}
 	}
@@ -679,11 +687,11 @@ static void i_send_plus(void)
 static void i_send_lt(void)
 {
 	object self,arg;
-	self=STACK(sp-2);
-	arg=STACK(sp-1);
+	self=STACK(ip_sp-2);
+	arg=STACK(ip_sp-1);
 	if(sint_p(self)&&sint_p(arg)) {
-		sp-=2;
-		push(om_boolean(sint_val(self)<sint_val(arg)));
+		ip_sp-=2;
+		PUSH(om_boolean(sint_val(self)<sint_val(arg)));
 		return;
 	}
 	xsend(FALSE,om_lt,1);
@@ -691,26 +699,26 @@ static void i_send_lt(void)
 
 static void i_start_times_do(void)
 {
-	if(!sint_p(STACK(sp-1))) {
+	if(!sint_p(STACK(ip_sp-1))) {
 		error("i_start_times_do/reciever is not ShortInteger");
 		return;
 	}
-	push(sint(0));
+	PUSH(sint(0));
 }
 
 static void i_times_do(int vn,int off)
 {
 	int end,cur;
-	end=sint_val(STACK(sp-2));
-	cur=sint_val(STACK(sp-1));
+	end=sint_val(STACK(ip_sp-2));
+	cur=sint_val(STACK(ip_sp-1));
 	if(cur<end) {
 		if(vn!=0) {
 			if(cur_context==om_nil) STACK(fp+vn)=sint(cur);
 			else cur_context->context.vars[vn]=sint(cur);
 		}
-		STACK(sp-1)=sint(cur+1);
+		STACK(ip_sp-1)=sint(cur+1);
 	} else {
-		--sp;
+		--ip_sp;
 		i_branch(off);
 	}
 }
@@ -719,7 +727,7 @@ static void i_break(void)
 {
 	object args[1];
 	save();
-	args[0]=sint(sp);
+	args[0]=sint(ip_sp);
 	ip=-1;
 	perform(cur_process,om_breaksp,1,args,NULL);
 }
@@ -729,11 +737,11 @@ static void i_send_inc(void)
 	object self;
 	int ans;
 
-	self=STACK(sp-1);
+	self=STACK(ip_sp-1);
 	if(sint_p(self)) {
 		ans=sint_val(self)+1;
 		if(ans<=SINT_MAX) {
-			STACK(sp-1)=sint(ans);
+			STACK(ip_sp-1)=sint(ans);
 			return;
 		}
 	}
@@ -747,12 +755,12 @@ static void i_send_at(void)
 	object self,result;
 	int selfsz;
 
-	self=STACK(sp-2);
+	self=STACK(ip_sp-2);
 	selfsz=om_size(self);
 	if(selfsz==SIZE_FBARRAY||selfsz==SIZE_FARRAY) {
-		if(prim_object_basicAt(self,&STACK(sp-1),&result)==PRIM_SUCCESS) {
-			sp-=2;
-			push(result);
+		if(prim_object_basicAt(self,&STACK(ip_sp-1),&result)==PRIM_SUCCESS) {
+			ip_sp-=2;
+			PUSH(result);
 			return;
 		}
 	}
@@ -765,14 +773,14 @@ static void i_send_value1(void)
 {
 	object self,result,value;
 
-	self=STACK(sp-2);
+	self=STACK(ip_sp-2);
 	if(om_class(self)==om_Block) {
-		value=STACK(sp-1);
-		sp-=2;
+		value=STACK(ip_sp-1);
+		ip_sp-=2;
 		if(prim_block_value1(self,&value,&result)==PRIM_SUCCESS) {
 			return;
 		}
-		sp+=2;
+		ip_sp+=2;
 	}
 	xsend(FALSE,om_value,1);
 }
@@ -784,13 +792,13 @@ static void i_send_at_put(void)
 	object self,result;
 	int selfsz;
 
-	self=STACK(sp-3);
+	self=STACK(ip_sp-3);
 	selfsz=om_size(self);
 	result=self;
 	if(selfsz==SIZE_FBARRAY||selfsz==SIZE_FARRAY) {
-		if(prim_object_basicAt_put(self,&STACK(sp-2),&result)==PRIM_SUCCESS) {
-			sp-=3;
-			push(result);
+		if(prim_object_basicAt_put(self,&STACK(ip_sp-2),&result)==PRIM_SUCCESS) {
+			ip_sp-=3;
+			PUSH(result);
 			return;
 		}
 	}
@@ -802,27 +810,34 @@ static void i_send_byteAt(void)
 	object self,result;
 	int selfsz;
 
-	self=STACK(sp-2);
+	self=STACK(ip_sp-2);
 	selfsz=om_size(self);
 	if(selfsz==SIZE_FBARRAY||selfsz==SIZE_STRING||selfsz==SIZE_SYMBOL
 			||selfsz==SIZE_FARRAY) {
-		if(prim_object_basicAt(self,&STACK(sp-1),&result)==PRIM_SUCCESS) {
-			sp-=2;
-			push(result);
+		if(prim_object_basicAt(self,&STACK(ip_sp-1),&result)==PRIM_SUCCESS) {
+			ip_sp-=2;
+			PUSH(result);
 			return;
 		}
 	}
 	xsend(FALSE,om_byteAt,1);
 }
 
-static jmp_buf restart_env;
+static void i_send_not(void)
+{
+	object self;
+	
+	self=STACK(ip_sp-1);
+	if(self==om_true||self==om_false) STACK(ip_sp-1)=om_boolean(self!=om_true);
+	else xsend(FALSE,om_not,0);
+}
 
 static void error(char *msg)
 {
 	object arg;
 	arg=gc_string(msg);
 	perform(cur_process,om_error,1,&arg,NULL);
-	longjmp(restart_env,1);
+	longjmp(((struct env*)(envs.elt[ep-1]))->restart,1);
 }
 
 int ip_trap_code;
@@ -830,8 +845,9 @@ int ip_trap_code;
 static int poll(void)
 {
 	object args[2];
+	int stack_size;
 	static int poll_count=IP_POLLING_INTERVAL;
-
+	
 	if(poll_count--==0) {
 		poll_count=IP_POLLING_INTERVAL;
 		gc_chance();
@@ -840,11 +856,29 @@ static int poll(void)
 #endif
 	}
 
+	stack_size=ip_stack->farray.size;
+	if(ip_sp>sp_max) sp_max=ip_sp;
+	if(sp_overrun_p) {
+		if(ip_sp<=stack_size-STACK_MARGIN) sp_overrun_p=FALSE;
+	} else {
+		if(ip_sp>stack_size-STACK_MARGIN) {
+			sp_overrun_p=TRUE;
+			error("stack overflow");
+		}
+	}
+	
+	if(ip_sp>stack_size-STACK_FATAL_MARGIN) {
+		if(ip_stack->farray.elt[stack_size-1]!=om_nil) {
+			xerror("stack overflow (fatal area destroyed)");
+		}
+		xerror("stack overflow (fatal)");
+	}
+			
 	if(ip_trap_code!=TRAP_NONE) {
 		ip--; /* for fetched inst */
 		save();
 		args[0]=sint(ip_trap_code);
-		args[1]=sint(sp);
+		args[1]=sint(ip_sp);
 		ip=-1;
 		ip_trap_code=TRAP_NONE;
 		perform(cur_process,om_trap_sp,2,args,NULL);
@@ -854,28 +888,32 @@ static int poll(void)
 	return TRUE;
 }
 
-#ifdef __DMC__
-#define RESTART() if(setjmp(restart_env)) cycle++
-#else
-#define RESTART() setjmp(restart_env)
+#if IP_VER==IP_VER1
+static object common_literal[7];
 #endif
 
-static void ip_main(void)
+static void ip_main(int sp0_arg)
 {
+	int opr,sp0_save;
+	struct env *env;
+	
+	/*NMDEBUG printf("start ip_main %d\n",ep);*/
+	sp0_save=sp0;
+	if(ep==envs.size) {
+		env=xmalloc(sizeof(struct env));
+		env->ix=ep;
+		xarray_add(&envs,env);
+	}
+	env=envs.elt[ep++];
+	if(setjmp(env->restart)!=0) {
+		/*NMDEBUG printf("restart ip_main %d\n",env->ix);*/
+		ep=env->ix+1;
+	}
+	sp0=sp0_arg;
+	
 #if IP_VER==IP_VER1
-	int op,lo,opr;
-	object common_literal[7];
-
-	common_literal[0]=sint(0);
-	common_literal[1]=sint(1);
-	common_literal[2]=sint(2);
-	common_literal[3]=sint(-1);
-	common_literal[4]=om_nil;
-	common_literal[5]=om_true;
-	common_literal[6]=om_false;
-
-	RESTART();
-
+{
+	int op,lo;
 	while(TRUE) {
 #ifdef IP_PROFILE
 		if(profile_fn!=NULL) cur_profile->cycle_count++;
@@ -897,19 +935,23 @@ static void ip_main(void)
 			case BRANCH_BACKWARD_INST: 
 				if(poll()) i_branch(-fetch());
 				break;
-			case DROP_INST: --sp; break;
-			case EXIT_INST: i_exit(); break;
-			case RETURN_INST: 
-				if(poll()) {
-					if(i_return()) return;
-				}
+			case DROP_INST: --ip_sp; break;
+			case EXIT_INST: 
+				if(i_exit()) goto return_lab;
 				break;
-			case DUP_INST: push(STACK(sp-1)); break;
+			case RETURN_INST: 
+				if(i_return()) goto return_lab;
+				break;
+			case DUP_INST: PUSH(STACK(ip_sp-1)); break;
 			default: xassert(FALSE);
 			}
 			break;
-		case SEND_INST: i_send(FALSE,lo,fetch()); break;
-		case SEND_SUPER_INST: i_send(TRUE,lo,fetch()); break;
+		case SEND_INST: 
+			if(poll()) i_send(FALSE,lo,fetch()); 
+			break;
+		case SEND_SUPER_INST: 
+			if(poll()) i_send(TRUE,lo,fetch()); 
+			break;
 		case BLOCK_INST: i_block(lo,fetch()); break;
 		case EXT_INST:
 			switch(lo) {
@@ -936,37 +978,37 @@ static void ip_main(void)
 		case SET_INSTANCE_VAR_SHORT_INST: i_set_instance_var(lo); break;
 		case SET_CONTEXT_VAR_SHORT_INST: i_set_context_var(lo); break;
 		case SET_TEMP_VAR_SHORT_INST: i_set_temp_var(lo); break;
-		case SEND_0_SHORT_INST: i_send(FALSE,0,lo); break;
-		case SEND_1_SHORT_INST: i_send(FALSE,1,lo); break;
+		case SEND_0_SHORT_INST: 
+			if(poll()) i_send(FALSE,0,lo); 
+			break;
+		case SEND_1_SHORT_INST: 
+			if(poll()) i_send(FALSE,1,lo); 
+			break;
 		case SEND_COMMON_INST:
 			switch(lo) {
 			case 0: i_send_equal(); break;
 			case 1: i_send_plus(); break;
 			case 2: i_send_lt(); break;
-			case 3: STACK(sp-1)=om_boolean(STACK(sp-1)==om_nil); break;
-			case 4: STACK(sp-1)=om_boolean(STACK(sp-1)!=om_nil); break;
+			case 3: STACK(ip_sp-1)=om_boolean(STACK(ip_sp-1)==om_nil); break;
+			case 4: STACK(ip_sp-1)=om_boolean(STACK(ip_sp-1)!=om_nil); break;
 			case 5: i_send_inc(); break;
 			case 6: i_send_at(); break;
 			case 7: i_send_value1(); break;
 			case 8: i_send_at_put(); break;
 			case 9: i_send_byteAt(); break;
+			case 10: i_send_not(); break;
 			default: xassert(FALSE);
 			}
 			break;
-		case PUSH_COMMON_LITERAL_INST: push(common_literal[lo]); break;
+		case PUSH_COMMON_LITERAL_INST: PUSH(common_literal[lo]); break;
 		default: xassert(FALSE);
 		}
 	}
+}
 #endif
 
 #if IP_VER==IP_VER2
-	int opr;
-
-	RESTART();
 	while(TRUE) {
-#ifdef IP_PROFILE
-		if(profile_fn!=NULL) cur_profile->cycle_count++;
-#endif
 		cycle++;
 		switch(fetch()) {
 		/* basic inst */
@@ -980,50 +1022,50 @@ static void ip_main(void)
 		case 0x07: 
 			if(poll()) i_branch(-fetch());
 			break;
-		case 0x08: --sp; break;
-		case 0x09: i_exit(); break;
-		case 0x0a: 
-			if(poll()) {
-				if(i_return()) return;
-			}
+		case 0x08: --ip_sp; break;
+		case 0x09: 
+			if(i_exit()) goto return_lab; 
 			break;
-		case 0x0b: push(STACK(sp-1)); break;
+		case 0x0a: 
+			if(i_return()) goto return_lab;
+			break;
+		case 0x0b: PUSH(STACK(ip_sp-1)); break;
 
 		/* send */
-		case 0x10: i_send(FALSE,0,fetch()); break;
-		case 0x11: i_send(FALSE,1,fetch()); break;
-		case 0x12: i_send(FALSE,2,fetch()); break;
-		case 0x13: i_send(FALSE,3,fetch()); break;
-		case 0x14: i_send(FALSE,4,fetch()); break;
-		case 0x15: i_send(FALSE,5,fetch()); break;
-		case 0x16: i_send(FALSE,6,fetch()); break;
-		case 0x17: i_send(FALSE,7,fetch()); break;
-		case 0x18: i_send(FALSE,8,fetch()); break;
-		case 0x19: i_send(FALSE,9,fetch()); break;
-		case 0x1a: i_send(FALSE,10,fetch()); break;
-		case 0x1b: i_send(FALSE,11,fetch()); break;
-		case 0x1c: i_send(FALSE,12,fetch()); break;
-		case 0x1d: i_send(FALSE,13,fetch()); break;
-		case 0x1e: i_send(FALSE,14,fetch()); break;
-		case 0x1f: i_send(FALSE,15,fetch()); break;
+		case 0x10: if(poll()) i_send(FALSE,0,fetch()); break;
+		case 0x11: if(poll()) i_send(FALSE,1,fetch()); break;
+		case 0x12: if(poll()) i_send(FALSE,2,fetch()); break;
+		case 0x13: if(poll()) i_send(FALSE,3,fetch()); break;
+		case 0x14: if(poll()) i_send(FALSE,4,fetch()); break;
+		case 0x15: if(poll()) i_send(FALSE,5,fetch()); break;
+		case 0x16: if(poll()) i_send(FALSE,6,fetch()); break;
+		case 0x17: if(poll()) i_send(FALSE,7,fetch()); break;
+		case 0x18: if(poll()) i_send(FALSE,8,fetch()); break;
+		case 0x19: if(poll()) i_send(FALSE,9,fetch()); break;
+		case 0x1a: if(poll()) i_send(FALSE,10,fetch()); break;
+		case 0x1b: if(poll()) i_send(FALSE,11,fetch()); break;
+		case 0x1c: if(poll()) i_send(FALSE,12,fetch()); break;
+		case 0x1d: if(poll()) i_send(FALSE,13,fetch()); break;
+		case 0x1e: if(poll()) i_send(FALSE,14,fetch()); break;
+		case 0x1f: if(poll()) i_send(FALSE,15,fetch()); break;
 
 		/* super send */
-		case 0x20: i_send(TRUE,0,fetch()); break;
-		case 0x21: i_send(TRUE,1,fetch()); break;
-		case 0x22: i_send(TRUE,2,fetch()); break;
-		case 0x23: i_send(TRUE,3,fetch()); break;
-		case 0x24: i_send(TRUE,4,fetch()); break;
-		case 0x25: i_send(TRUE,5,fetch()); break;
-		case 0x26: i_send(TRUE,6,fetch()); break;
-		case 0x27: i_send(TRUE,7,fetch()); break;
-		case 0x28: i_send(TRUE,8,fetch()); break;
-		case 0x29: i_send(TRUE,9,fetch()); break;
-		case 0x2a: i_send(TRUE,10,fetch()); break;
-		case 0x2b: i_send(TRUE,11,fetch()); break;
-		case 0x2c: i_send(TRUE,12,fetch()); break;
-		case 0x2d: i_send(TRUE,13,fetch()); break;
-		case 0x2e: i_send(TRUE,14,fetch()); break;
-		case 0x2f: i_send(TRUE,15,fetch()); break;
+		case 0x20: if(poll()) i_send(TRUE,0,fetch()); break;
+		case 0x21: if(poll()) i_send(TRUE,1,fetch()); break;
+		case 0x22: if(poll()) i_send(TRUE,2,fetch()); break;
+		case 0x23: if(poll()) i_send(TRUE,3,fetch()); break;
+		case 0x24: if(poll()) i_send(TRUE,4,fetch()); break;
+		case 0x25: if(poll()) i_send(TRUE,5,fetch()); break;
+		case 0x26: if(poll()) i_send(TRUE,6,fetch()); break;
+		case 0x27: if(poll()) i_send(TRUE,7,fetch()); break;
+		case 0x28: if(poll()) i_send(TRUE,8,fetch()); break;
+		case 0x29: if(poll()) i_send(TRUE,9,fetch()); break;
+		case 0x2a: if(poll()) i_send(TRUE,10,fetch()); break;
+		case 0x2b: if(poll()) i_send(TRUE,11,fetch()); break;
+		case 0x2c: if(poll()) i_send(TRUE,12,fetch()); break;
+		case 0x2d: if(poll()) i_send(TRUE,13,fetch()); break;
+		case 0x2e: if(poll()) i_send(TRUE,14,fetch()); break;
+		case 0x2f: if(poll()) i_send(TRUE,15,fetch()); break;
 
 		/* block */
 		case 0x30: i_block(0,fetch()); break;
@@ -1181,61 +1223,62 @@ static void ip_main(void)
 		case 0xbf: i_set_temp_var(15); break;
 
 		/* set 0 short */
-		case 0xc0: i_send(FALSE,0,0); break;
-		case 0xc1: i_send(FALSE,0,1); break;
-		case 0xc2: i_send(FALSE,0,2); break;
-		case 0xc3: i_send(FALSE,0,3); break;
-		case 0xc4: i_send(FALSE,0,4); break;
-		case 0xc5: i_send(FALSE,0,5); break;
-		case 0xc6: i_send(FALSE,0,6); break;
-		case 0xc7: i_send(FALSE,0,7); break;
-		case 0xc8: i_send(FALSE,0,8); break;
-		case 0xc9: i_send(FALSE,0,9); break;
-		case 0xca: i_send(FALSE,0,10); break;
-		case 0xcb: i_send(FALSE,0,11); break;
-		case 0xcc: i_send(FALSE,0,12); break;
-		case 0xcd: i_send(FALSE,0,13); break;
-		case 0xce: i_send(FALSE,0,14); break;
-		case 0xcf: i_send(FALSE,0,15); break;
+		case 0xc0: if(poll()) i_send(FALSE,0,0); break;
+		case 0xc1: if(poll()) i_send(FALSE,0,1); break;
+		case 0xc2: if(poll()) i_send(FALSE,0,2); break;
+		case 0xc3: if(poll()) i_send(FALSE,0,3); break;
+		case 0xc4: if(poll()) i_send(FALSE,0,4); break;
+		case 0xc5: if(poll()) i_send(FALSE,0,5); break;
+		case 0xc6: if(poll()) i_send(FALSE,0,6); break;
+		case 0xc7: if(poll()) i_send(FALSE,0,7); break;
+		case 0xc8: if(poll()) i_send(FALSE,0,8); break;
+		case 0xc9: if(poll()) i_send(FALSE,0,9); break;
+		case 0xca: if(poll()) i_send(FALSE,0,10); break;
+		case 0xcb: if(poll()) i_send(FALSE,0,11); break;
+		case 0xcc: if(poll()) i_send(FALSE,0,12); break;
+		case 0xcd: if(poll()) i_send(FALSE,0,13); break;
+		case 0xce: if(poll()) i_send(FALSE,0,14); break;
+		case 0xcf: if(poll()) i_send(FALSE,0,15); break;
 
 		/* set 1 short */
-		case 0xd0: i_send(FALSE,1,0); break;
-		case 0xd1: i_send(FALSE,1,1); break;
-		case 0xd2: i_send(FALSE,1,2); break;
-		case 0xd3: i_send(FALSE,1,3); break;
-		case 0xd4: i_send(FALSE,1,4); break;
-		case 0xd5: i_send(FALSE,1,5); break;
-		case 0xd6: i_send(FALSE,1,6); break;
-		case 0xd7: i_send(FALSE,1,7); break;
-		case 0xd8: i_send(FALSE,1,8); break;
-		case 0xd9: i_send(FALSE,1,9); break;
-		case 0xda: i_send(FALSE,1,10); break;
-		case 0xdb: i_send(FALSE,1,11); break;
-		case 0xdc: i_send(FALSE,1,12); break;
-		case 0xdd: i_send(FALSE,1,13); break;
-		case 0xde: i_send(FALSE,1,14); break;
-		case 0xdf: i_send(FALSE,1,15); break;
+		case 0xd0: if(poll()) i_send(FALSE,1,0); break;
+		case 0xd1: if(poll()) i_send(FALSE,1,1); break;
+		case 0xd2: if(poll()) i_send(FALSE,1,2); break;
+		case 0xd3: if(poll()) i_send(FALSE,1,3); break;
+		case 0xd4: if(poll()) i_send(FALSE,1,4); break;
+		case 0xd5: if(poll()) i_send(FALSE,1,5); break;
+		case 0xd6: if(poll()) i_send(FALSE,1,6); break;
+		case 0xd7: if(poll()) i_send(FALSE,1,7); break;
+		case 0xd8: if(poll()) i_send(FALSE,1,8); break;
+		case 0xd9: if(poll()) i_send(FALSE,1,9); break;
+		case 0xda: if(poll()) i_send(FALSE,1,10); break;
+		case 0xdb: if(poll()) i_send(FALSE,1,11); break;
+		case 0xdc: if(poll()) i_send(FALSE,1,12); break;
+		case 0xdd: if(poll()) i_send(FALSE,1,13); break;
+		case 0xde: if(poll()) i_send(FALSE,1,14); break;
+		case 0xdf: if(poll()) i_send(FALSE,1,15); break;
 
 		/* send common */
 		case 0xe0: i_send_equal(); break;
 		case 0xe1: i_send_plus(); break;
 		case 0xe2: i_send_lt(); break;
-		case 0xe3: STACK(sp-1)=om_boolean(STACK(sp-1)==om_nil); break;
-		case 0xe4: STACK(sp-1)=om_boolean(STACK(sp-1)!=om_nil); break;
+		case 0xe3: STACK(ip_sp-1)=om_boolean(STACK(ip_sp-1)==om_nil); break;
+		case 0xe4: STACK(ip_sp-1)=om_boolean(STACK(ip_sp-1)!=om_nil); break;
 		case 0xe5: i_send_inc(); break;
 		case 0xe6: i_send_at(); break;
 		case 0xe7: i_send_value1(); break;
 		case 0xe8: i_send_at_put(); break;
 		case 0xe9: i_send_byteAt(); break;
+		case 0xea: i_send_not(); break;
 
 		/* push common */
-		case 0xf0: push(sint(0)); break;
-		case 0xf1: push(sint(1)); break;
-		case 0xf2: push(sint(2)); break;
-		case 0xf3: push(sint(-1)); break;
-		case 0xf4: push(om_nil); break;
-		case 0xf5: push(om_true); break;
-		case 0xf6: push(om_false); break;
+		case 0xf0: PUSH(sint(0)); break;
+		case 0xf1: PUSH(sint(1)); break;
+		case 0xf2: PUSH(sint(2)); break;
+		case 0xf3: PUSH(sint(-1)); break;
+		case 0xf4: PUSH(om_nil); break;
+		case 0xf5: PUSH(om_true); break;
+		case 0xf6: PUSH(om_false); break;
 
 		/**/
 		default: xassert(FALSE);
@@ -1244,8 +1287,7 @@ static void ip_main(void)
 #endif
 
 #if IP_VER==IP_VER3
-	int opr;
-	
+{
 	static void *inst_table[]={
 		&&I00, &&I01, &&I02, &&I03, &&I04, &&I05, &&I06, &&I07,
 		&&I08, &&I09, &&I0a, &&I0b, &&Ixx, &&Ixx, &&Ixx, &&Ixx,
@@ -1276,14 +1318,13 @@ static void ip_main(void)
 		&&Id0, &&Id1, &&Id2, &&Id3, &&Id4, &&Id5, &&Id6, &&Id7,
 		&&Id8, &&Id9, &&Ida, &&Idb, &&Idc, &&Idd, &&Ide, &&Idf,
 		&&Ie0, &&Ie1, &&Ie2, &&Ie3, &&Ie4, &&Ie5, &&Ie6, &&Ie7,
-		&&Ie8, &&Ie9, &&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx,
+		&&Ie8, &&Ie9, &&Iea, &&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx,
 		&&If0, &&If1, &&If2, &&If3, &&If4, &&If5, &&If6, &&Ixx,
 		&&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx, &&Ixx 
 	};
 	
 #define DISPATCH() { cycle++; goto *inst_table[fetch()]; }
 
-	RESTART();
 	DISPATCH();
 	
 	/* basic inst */
@@ -1297,50 +1338,50 @@ static void ip_main(void)
 	I07: 
 		if(poll()) i_branch(-fetch());
 		DISPATCH();
-	I08: --sp; DISPATCH();
-	I09: i_exit(); DISPATCH();
-	I0a: 
-		if(poll()) {
-			if(i_return()) return;
-		}
+	I08: --ip_sp; DISPATCH();
+	I09: 
+		if(i_exit()) goto return_lab; 
 		DISPATCH();
-	I0b: push(STACK(sp-1)); DISPATCH();
+	I0a: 
+		if(i_return()) goto return_lab;
+		DISPATCH();
+	I0b: PUSH(STACK(ip_sp-1)); DISPATCH();
 	
 	/* send */
-	I10: i_send(FALSE,0,fetch()); DISPATCH();
-	I11: i_send(FALSE,1,fetch()); DISPATCH();
-	I12: i_send(FALSE,2,fetch()); DISPATCH();
-	I13: i_send(FALSE,3,fetch()); DISPATCH();
-	I14: i_send(FALSE,4,fetch()); DISPATCH();
-	I15: i_send(FALSE,5,fetch()); DISPATCH();
-	I16: i_send(FALSE,6,fetch()); DISPATCH();
-	I17: i_send(FALSE,7,fetch()); DISPATCH();
-	I18: i_send(FALSE,8,fetch()); DISPATCH();
-	I19: i_send(FALSE,9,fetch()); DISPATCH();
-	I1a: i_send(FALSE,10,fetch()); DISPATCH();
-	I1b: i_send(FALSE,11,fetch()); DISPATCH();
-	I1c: i_send(FALSE,12,fetch()); DISPATCH();
-	I1d: i_send(FALSE,13,fetch()); DISPATCH();
-	I1e: i_send(FALSE,14,fetch()); DISPATCH();
-	I1f: i_send(FALSE,15,fetch()); DISPATCH();
+	I10: if(poll()) i_send(FALSE,0,fetch()); DISPATCH();
+	I11: if(poll()) i_send(FALSE,1,fetch()); DISPATCH();
+	I12: if(poll()) i_send(FALSE,2,fetch()); DISPATCH();
+	I13: if(poll()) i_send(FALSE,3,fetch()); DISPATCH();
+	I14: if(poll()) i_send(FALSE,4,fetch()); DISPATCH();
+	I15: if(poll()) i_send(FALSE,5,fetch()); DISPATCH();
+	I16: if(poll()) i_send(FALSE,6,fetch()); DISPATCH();
+	I17: if(poll()) i_send(FALSE,7,fetch()); DISPATCH();
+	I18: if(poll()) i_send(FALSE,8,fetch()); DISPATCH();
+	I19: if(poll()) i_send(FALSE,9,fetch()); DISPATCH();
+	I1a: if(poll()) i_send(FALSE,10,fetch()); DISPATCH();
+	I1b: if(poll()) i_send(FALSE,11,fetch()); DISPATCH();
+	I1c: if(poll()) i_send(FALSE,12,fetch()); DISPATCH();
+	I1d: if(poll()) i_send(FALSE,13,fetch()); DISPATCH();
+	I1e: if(poll()) i_send(FALSE,14,fetch()); DISPATCH();
+	I1f: if(poll()) i_send(FALSE,15,fetch()); DISPATCH();
 	
 	/* super send */
-	I20: i_send(TRUE,0,fetch()); DISPATCH();
-	I21: i_send(TRUE,1,fetch()); DISPATCH();
-	I22: i_send(TRUE,2,fetch()); DISPATCH();
-	I23: i_send(TRUE,3,fetch()); DISPATCH();
-	I24: i_send(TRUE,4,fetch()); DISPATCH();
-	I25: i_send(TRUE,5,fetch()); DISPATCH();
-	I26: i_send(TRUE,6,fetch()); DISPATCH();
-	I27: i_send(TRUE,7,fetch()); DISPATCH();
-	I28: i_send(TRUE,8,fetch()); DISPATCH();
-	I29: i_send(TRUE,9,fetch()); DISPATCH();
-	I2a: i_send(TRUE,10,fetch()); DISPATCH();
-	I2b: i_send(TRUE,11,fetch()); DISPATCH();
-	I2c: i_send(TRUE,12,fetch()); DISPATCH();
-	I2d: i_send(TRUE,13,fetch()); DISPATCH();
-	I2e: i_send(TRUE,14,fetch()); DISPATCH();
-	I2f: i_send(TRUE,15,fetch()); DISPATCH();
+	I20: if(poll()) i_send(TRUE,0,fetch()); DISPATCH();
+	I21: if(poll()) i_send(TRUE,1,fetch()); DISPATCH();
+	I22: if(poll()) i_send(TRUE,2,fetch()); DISPATCH();
+	I23: if(poll()) i_send(TRUE,3,fetch()); DISPATCH();
+	I24: if(poll()) i_send(TRUE,4,fetch()); DISPATCH();
+	I25: if(poll()) i_send(TRUE,5,fetch()); DISPATCH();
+	I26: if(poll()) i_send(TRUE,6,fetch()); DISPATCH();
+	I27: if(poll()) i_send(TRUE,7,fetch()); DISPATCH();
+	I28: if(poll()) i_send(TRUE,8,fetch()); DISPATCH();
+	I29: if(poll()) i_send(TRUE,9,fetch()); DISPATCH();
+	I2a: if(poll()) i_send(TRUE,10,fetch()); DISPATCH();
+	I2b: if(poll()) i_send(TRUE,11,fetch()); DISPATCH();
+	I2c: if(poll()) i_send(TRUE,12,fetch()); DISPATCH();
+	I2d: if(poll()) i_send(TRUE,13,fetch()); DISPATCH();
+	I2e: if(poll()) i_send(TRUE,14,fetch()); DISPATCH();
+	I2f: if(poll()) i_send(TRUE,15,fetch()); DISPATCH();
 	
 	/* block */
 	I30: i_block(0,fetch()); DISPATCH();
@@ -1498,73 +1539,74 @@ static void ip_main(void)
 	Ibf: i_set_temp_var(15); DISPATCH();
 	
 	/* set 0 short */
-	Ic0: i_send(FALSE,0,0); DISPATCH();
-	Ic1: i_send(FALSE,0,1); DISPATCH();
-	Ic2: i_send(FALSE,0,2); DISPATCH();
-	Ic3: i_send(FALSE,0,3); DISPATCH();
-	Ic4: i_send(FALSE,0,4); DISPATCH();
-	Ic5: i_send(FALSE,0,5); DISPATCH();
-	Ic6: i_send(FALSE,0,6); DISPATCH();
-	Ic7: i_send(FALSE,0,7); DISPATCH();
-	Ic8: i_send(FALSE,0,8); DISPATCH();
-	Ic9: i_send(FALSE,0,9); DISPATCH();
-	Ica: i_send(FALSE,0,10); DISPATCH();
-	Icb: i_send(FALSE,0,11); DISPATCH();
-	Icc: i_send(FALSE,0,12); DISPATCH();
-	Icd: i_send(FALSE,0,13); DISPATCH();
-	Ice: i_send(FALSE,0,14); DISPATCH();
-	Icf: i_send(FALSE,0,15); DISPATCH();
+	Ic0: if(poll()) i_send(FALSE,0,0); DISPATCH();
+	Ic1: if(poll()) i_send(FALSE,0,1); DISPATCH();
+	Ic2: if(poll()) i_send(FALSE,0,2); DISPATCH();
+	Ic3: if(poll()) i_send(FALSE,0,3); DISPATCH();
+	Ic4: if(poll()) i_send(FALSE,0,4); DISPATCH();
+	Ic5: if(poll()) i_send(FALSE,0,5); DISPATCH();
+	Ic6: if(poll()) i_send(FALSE,0,6); DISPATCH();
+	Ic7: if(poll()) i_send(FALSE,0,7); DISPATCH();
+	Ic8: if(poll()) i_send(FALSE,0,8); DISPATCH();
+	Ic9: if(poll()) i_send(FALSE,0,9); DISPATCH();
+	Ica: if(poll()) i_send(FALSE,0,10); DISPATCH();
+	Icb: if(poll()) i_send(FALSE,0,11); DISPATCH();
+	Icc: if(poll()) i_send(FALSE,0,12); DISPATCH();
+	Icd: if(poll()) i_send(FALSE,0,13); DISPATCH();
+	Ice: if(poll()) i_send(FALSE,0,14); DISPATCH();
+	Icf: if(poll()) i_send(FALSE,0,15); DISPATCH();
 	
 	/* set 1 short */
-	Id0: i_send(FALSE,1,0); DISPATCH();
-	Id1: i_send(FALSE,1,1); DISPATCH();
-	Id2: i_send(FALSE,1,2); DISPATCH();
-	Id3: i_send(FALSE,1,3); DISPATCH();
-	Id4: i_send(FALSE,1,4); DISPATCH();
-	Id5: i_send(FALSE,1,5); DISPATCH();
-	Id6: i_send(FALSE,1,6); DISPATCH();
-	Id7: i_send(FALSE,1,7); DISPATCH();
-	Id8: i_send(FALSE,1,8); DISPATCH();
-	Id9: i_send(FALSE,1,9); DISPATCH();
-	Ida: i_send(FALSE,1,10); DISPATCH();
-	Idb: i_send(FALSE,1,11); DISPATCH();
-	Idc: i_send(FALSE,1,12); DISPATCH();
-	Idd: i_send(FALSE,1,13); DISPATCH();
-	Ide: i_send(FALSE,1,14); DISPATCH();
-	Idf: i_send(FALSE,1,15); DISPATCH();
+	Id0: if(poll()) i_send(FALSE,1,0); DISPATCH();
+	Id1: if(poll()) i_send(FALSE,1,1); DISPATCH();
+	Id2: if(poll()) i_send(FALSE,1,2); DISPATCH();
+	Id3: if(poll()) i_send(FALSE,1,3); DISPATCH();
+	Id4: if(poll()) i_send(FALSE,1,4); DISPATCH();
+	Id5: if(poll()) i_send(FALSE,1,5); DISPATCH();
+	Id6: if(poll()) i_send(FALSE,1,6); DISPATCH();
+	Id7: if(poll()) i_send(FALSE,1,7); DISPATCH();
+	Id8: if(poll()) i_send(FALSE,1,8); DISPATCH();
+	Id9: if(poll()) i_send(FALSE,1,9); DISPATCH();
+	Ida: if(poll()) i_send(FALSE,1,10); DISPATCH();
+	Idb: if(poll()) i_send(FALSE,1,11); DISPATCH();
+	Idc: if(poll()) i_send(FALSE,1,12); DISPATCH();
+	Idd: if(poll()) i_send(FALSE,1,13); DISPATCH();
+	Ide: if(poll()) i_send(FALSE,1,14); DISPATCH();
+	Idf: if(poll()) i_send(FALSE,1,15); DISPATCH();
 	
 	/* send common */
 	Ie0: i_send_equal(); DISPATCH();
 	Ie1: i_send_plus(); DISPATCH();
 	Ie2: i_send_lt(); DISPATCH();
-	Ie3: STACK(sp-1)=om_boolean(STACK(sp-1)==om_nil); DISPATCH();
-	Ie4: STACK(sp-1)=om_boolean(STACK(sp-1)!=om_nil); DISPATCH();
+	Ie3: STACK(ip_sp-1)=om_boolean(STACK(ip_sp-1)==om_nil); DISPATCH();
+	Ie4: STACK(ip_sp-1)=om_boolean(STACK(ip_sp-1)!=om_nil); DISPATCH();
 	Ie5: i_send_inc(); DISPATCH();
 	Ie6: i_send_at(); DISPATCH();
 	Ie7: i_send_value1(); DISPATCH();
 	Ie8: i_send_at_put(); DISPATCH();
 	Ie9: i_send_byteAt(); DISPATCH();
+	Iea: i_send_not(); DISPATCH();
 	
 	/* push common */
-	If0: push(sint(0)); DISPATCH();
-	If1: push(sint(1)); DISPATCH();
-	If2: push(sint(2)); DISPATCH();
-	If3: push(sint(-1)); DISPATCH();
-	If4: push(om_nil); DISPATCH();
-	If5: push(om_true); DISPATCH();
-	If6: push(om_false); DISPATCH();
+	If0: PUSH(sint(0)); DISPATCH();
+	If1: PUSH(sint(1)); DISPATCH();
+	If2: PUSH(sint(2)); DISPATCH();
+	If3: PUSH(sint(-1)); DISPATCH();
+	If4: PUSH(om_nil); DISPATCH();
+	If5: PUSH(om_true); DISPATCH();
+	If6: PUSH(om_false); DISPATCH();
 		
 	Ixx:;
+}
 #endif
+
+return_lab:
+	--ep;
+	/*NMDEBUG printf("terminate ip_main %d\n",ep);*/
+	sp0=sp0_save;
 }
 
-static void switch_process(object process)
-{
-	cur_process=process;
-	cur_stack=process->process.stack;
-}
-
-void ip_start(object arg,int fs_size)
+void ip_start(object arg,int stack_size)
 {
 	cache_init();
 
@@ -1572,21 +1614,36 @@ void ip_start(object arg,int fs_size)
 	profile_init();
 #endif
 
-	switch_process(process_new(fs_size));
+#if IP_VER==IP_VER1
+	common_literal[0]=sint(0);
+	common_literal[1]=sint(1);
+	common_literal[2]=sint(2);
+	common_literal[3]=sint(-1);
+	common_literal[4]=om_nil;
+	common_literal[5]=om_true;
+	common_literal[6]=om_false;
+#endif
+
+	cur_process=gc_object_new(om_Process,0);
+	cur_process->process.stack=ip_stack
+		=gc_object_new(om_FixedArray,stack_size);
 
 	ip=-1; /* not in execution */
-	sp=0;
-	sp_used=0;
+	ip_sp=0;
 	sp_max=0;
+	sp_overrun_p=FALSE;
 	fp=0;
 	ip_trap_code=TRAP_NONE;
 	cycle=0;
-
+	ep=1; /* for initial context */
+	xarray_init(&envs);
+	
 	perform(om_Mulk,om_boot,1,&arg,NULL);
 
 	os_intr_init();
 
-	ip_main();
+	ep=0;
+	ip_main(0);
 
 #ifdef IP_PROFILE
 	profile_finish();
@@ -1600,12 +1657,9 @@ void ip_mark_object(int full_gc_p)
 {
 	int i;
 
-	if(sp_used>sp) {
-		for(i=sp;i<sp_used;i++) cur_stack->farray.elt[i]=om_nil;
-		sp_used=sp;
-	}
+	for(i=ip_sp;i<ip_stack->farray.size;i++) ip_stack->farray.elt[i]=om_nil;
 
-	if(!full_gc_p) gc_regist_refnew(cur_stack);
+	if(!full_gc_p) gc_regist_refnew(ip_stack);
 
 	gc_mark(cur_process);
 	gc_mark(cur_context);
@@ -1753,23 +1807,23 @@ DEFPRIM(object_sethash)
 DEFPRIM(object_perform_args)
 {
 	object *argv;
-	int narg;
+	int argc;
 
 	if(om_class(args[0])!=om_Symbol) return PRIM_ERROR;
-	if(!p_farray_to_array(args[1],&narg,&argv)) return PRIM_ERROR;
-	if(!perform(self,args[0],narg,argv,result)) return PRIM_ERROR;
+	if(!p_farray_to_array(args[1],&argc,&argv)) return PRIM_ERROR;
+	if(!perform(self,args[0],argc,argv,result)) return PRIM_ERROR;
 	return PRIM_SUCCESS;
 }
 
 DEFPRIM(object_performMethod_args)
 {
 	object *argv,m;
-	int narg;
+	int argc;
 
 	m=args[0];
-	if(!p_farray_to_array(args[1],&narg,&argv)) return PRIM_ERROR;
-	if(narg!=METHOD_ARGC(m)) return PRIM_ERROR;
-	*result=perform_method(self,m,narg,argv);
+	if(!p_farray_to_array(args[1],&argc,&argv)) return PRIM_ERROR;
+	if(argc!=METHOD_ARGC(m)) return PRIM_ERROR;
+	*result=perform_method(self,m,argc,argv);
 	return PRIM_SUCCESS;
 }
 
@@ -1802,7 +1856,9 @@ DEFPRIM(class_basicNew)
 		break;
 	default:
 		if(ext<0||size+(ext&0xff)>=SIZE_LAST) return PRIM_ERROR;
-		if(self!=om_Method&&(ext>>8)!=0) return PRIM_ERROR;
+		if(self==om_Method) {
+			if((ext>>8)>METHOD_BYTECODE_SIZE_MASK) return PRIM_ERROR;
+		} else if((ext>>8)!=0) return PRIM_ERROR;
 		break;
 	}
 	*result=gc_object_new(self,ext);
@@ -1834,17 +1890,17 @@ DEFPRIM(method_bytecodeAt_put)
 
 /** Block */
 
-static int eval_block(object b,int narg,object *args)
+static int eval_block(object b,int argc,object *args)
 {
 	object cx;
 	int i;
 
-	if(sint_val(b->block.narg)!=narg) return PRIM_ERROR;
+	if(sint_val(b->block.argc)!=argc) return PRIM_ERROR;
 	cx=b->block.context;
 
 	save();
-	fp=sp;
-	for(i=0;i<narg;i++) push(args[i]);
+	fp=ip_sp;
+	for(i=0;i<argc;i++) PUSH(args[i]);
 	switch_method(cx->context.method);
 	cur_context=cx; 
 	ip=sint_val(b->block.start);
@@ -1853,11 +1909,11 @@ static int eval_block(object b,int narg,object *args)
 
 DEFPRIM(block_valueArgs)
 {
-	int narg;
+	int argc;
 	object *argv;
 	*result=NULL;
-	if(!p_farray_to_array(args[0],&narg,&argv)) return PRIM_ERROR;
-	return eval_block(self,narg,argv);
+	if(!p_farray_to_array(args[0],&argc,&argv)) return PRIM_ERROR;
+	return eval_block(self,argc,argv);
 }
 
 DEFPRIM(block_value)
@@ -1879,48 +1935,11 @@ DEFPRIM(block_value2)
 }
 
 /** Process */
-
 DEFPRIM(process_resumesp)
 {
-	GET_SINT_ARG(0,sp);
+	GET_SINT_ARG(0,ip_sp);
 	restore();
 	*result=NULL;
-	return PRIM_SUCCESS;
-}
-
-/*** subprocess switching */
-
-DEFPRIM(process_basicStart)
-{
-	object parent;
-
-	/* self must be process or it's subprocess */
-	if(om_class(args[0])!=om_Symbol) return PRIM_ERROR;
-
-	process_sync();
-	parent=cur_process;
-	switch_process(self);
-	ip=-1;
-	sp=0;
-	sp_used=0;
-	sp_max=0;
-	fp=0;
-	perform(self,args[0],1,&parent,NULL);
-	*result=NULL;
-	return PRIM_SUCCESS;
-}
-
-DEFPRIM(process_basicSwitch)
-{
-	process_sync();
-	switch_process(self);
-	cur_context=cur_process->process.context;
-	cur_method=cur_process->process.method;
-	ip=sint_val(cur_process->process.ip);
-	sp=sint_val(cur_process->process.sp);
-	sp_used=sint_val(cur_process->process.sp_used);
-	sp_max=sint_val(cur_process->process.sp_max);
-	fp=sint_val(cur_process->process.fp);
 	return PRIM_SUCCESS;
 }
 
@@ -2014,3 +2033,66 @@ DEFPRIM(kernel_property)
 	}
 	return PRIM_ERROR;
 }
+
+/* nm supports */
+void nm_send(object cl,object sel,int argc)
+{
+	int i,nsp;
+	object args[METHOD_MAX_ARG],rec,m,result;
+	
+	for(i=0;i<argc;i++) args[argc-1-i]=STACK(--ip_sp);
+	rec=STACK(--ip_sp);
+	nsp=ip_sp;
+	m=find_method(cl,sel);
+	if(m==NULL) xerror("method not found"); /*ToDo: send error?*/
+	ip=999; /* save dummy */
+	result=perform_method(rec,m,argc,args);
+	if(result==NULL) {
+		ip_main(nsp+3);
+		result=STACK(--ip_sp);
+		restore();
+	}
+	PUSH(result);
+}
+
+void nm_poll()
+{
+	/*ToDo: just copy from poll(), refine later*/
+	int stack_size;
+	static int poll_count=IP_POLLING_INTERVAL;
+	
+	if(poll_count--==0) {
+		poll_count=IP_POLLING_INTERVAL;
+		gc_chance();
+#if INTR_CHECK_P
+		ip_intr_check();
+#endif
+	}
+
+	stack_size=ip_stack->farray.size;
+	if(ip_sp>sp_max) sp_max=ip_sp;
+	if(sp_overrun_p) {
+		if(ip_sp<=stack_size-STACK_MARGIN) sp_overrun_p=FALSE;
+	} else {
+		if(ip_sp>stack_size-STACK_MARGIN) {
+			sp_overrun_p=TRUE;
+			error("stack overflow");
+		}
+	}
+	
+	if(ip_sp>stack_size-STACK_FATAL_MARGIN) {
+		if(ip_stack->farray.elt[stack_size-1]!=om_nil) {
+			xerror("stack overflow (fatal area destroyed)");
+		}
+		xerror("stack overflow (fatal)");
+	}
+			
+	if(ip_trap_code!=TRAP_NONE) {
+		PUSH(cur_process);
+		PUSH(sint(ip_trap_code));
+		PUSH(om_nil); /* sp: do not use resumesp: */
+		nm_send(om_class(cur_process),om_trap_sp,2);
+		--ip_sp; /* ignore result */
+	}
+}
+

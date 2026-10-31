@@ -1,16 +1,16 @@
 #
 #	Makefile for Visual-C
-#	$Id: mulk vc.mak 1661 2026-09-23 Wed 07:33:04 kt $
+#	$Id: mulk vc.mak 1692 2026-10-26 Mon 21:30:34 kt $
 #
-#	nmake /fvc.mak [setup=setup.m]
+#	nmake /fvc.mak [build=build.m]
 #
 #	compiler defines _MSC_VER implicit.
 #
 
 .SUFFIXES: .c .obj
 
-!IFNDEF setup
-setup=setup.m
+!IFNDEF build
+build=build.m
 !ENDIF
 
 cc=cl
@@ -42,12 +42,9 @@ xc.lib: std.obj heap.obj xbarray.obj xctype.obj splay.obj xgetopt.obj log.obj \
 	xarray.obj osw.obj pfw.obj cqueue.obj iqueue.obj xwchar.obj coord.obj \
 	csplit.obj termw.obj view.obj \
 	om.obj omd.obj gc.obj prim.obj ir.obj lex.obj \
-	ip.obj sint.obj lpint.obj os.obj float.obj fbarray.obj \
+	ip.obj nm0.obj sint.obj lpint.obj os.obj float.obj fbarray.obj \
 	term.obj dl.obj vieww.obj vkey.obj
 	lib /out:$@ $**
-
-mulk.exe: mulk.obj mulkprim.obj xc.lib
-	$(link) 
 
 ib.exe: ib.obj ibprim.obj xc.lib
 	$(link)
@@ -60,16 +57,27 @@ ib.wk: mtoib.exe pp.exe base.m
 	copy 1.wk+2.wk $@
 base.wk: pp.exe base.m
 	.\pp $(ppflags) <base.m >$@
-base.mi: ib.exe ib.wk base.wk mulkprim.wk
-	.\ib "Mulk load: \"base.wk\", save: \"$@\""
-mulk.mi: mulk.exe base.mi $(setup)
-	.\mulk -ibase.mi "Mulk load: \"$(setup)\", save: \"$@\""
-	
-icmd.mi: mulk.exe base.mi setup.m
-	.\mulk -ibase.mi "Mulk load: \"setup.m\", save: \"$@\""
-test: mulk.exe icmd.mi unittest.m
-	.\mulk -iicmd.mi unittest base.m
+base.mi nm.wk nmdef.wk build0.wk build.wk: \
+	ib.exe ib.wk base.wk mulkprim.wk $(build) nmut.m nm.d
+	.\ib "Mulk load: \"$(build)\""
 
+mulk.exe: mulk.obj mulkprim.obj nm.obj xc.lib
+	$(link) 
+mulk.mi: mulk.exe base.mi build.wk
+	.\mulk -ibase.mi "Mulk load: \"build.wk\""
+
+test: mulk.exe mulk.mi unittest.m
+	.\mulk unittest base.m
+
+#mulk0.mi -- non native method image.
+mulk0.mi: mulk.exe base.mi build0.wk
+	.\mulk -ibase.mi "Mulk load: \"build0.wk\""
+	
+#profile
+ipp.obj: ip.c
+	$(cc) $(cflags) -DIP_PROFILE -DIP_VER=1 /Fo:ipp.obj ip.c
+mulkp.exe: mulk.obj ipp.obj mulkprim.obj xc.lib
+	$(link)
 clean:
 	del *.obj *.lib *.wk *.mi *.exe
 

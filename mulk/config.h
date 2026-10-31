@@ -1,6 +1,6 @@
 /*
 	configure.
-	$Id: mulk config.h 1661 2026-09-23 Wed 07:33:04 kt $
+	$Id: mulk config.h 1682 2026-10-19 Mon 21:48:03 kt $
 */
 
 /* archtecture and compiler */
@@ -194,13 +194,15 @@
 #define IP_VER2 2
 #define IP_VER3 3
 
-#if TUNE_P
+#if !defined(IP_VER)&&TUNE_P
 #if COMPUTED_GOTO_P
 #define IP_VER IP_VER3
 #else
 #define IP_VER IP_VER2
 #endif
-#else
+#endif
+
+#ifndef IP_VER
 #define IP_VER IP_VER1
 #endif
 

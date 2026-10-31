@@ -1,5 +1,5 @@
 実装メモ
-$Id: mulk/pascal note.txt 1542 2026-02-15 Sun 20:43:15 kt $
+$Id: mulk/pascal note.txt 1687 2026-10-23 Fri 20:43:33 kt $
 
 pascal-p4ツールキットのp-codeインタプリタ(pint.pas)をmulkに移植し、pascalコンパイラ(pcom.pas)のp-code表現(pcom.p4)をこのインタプリタで実行することで、任意のpascalプログラムのコンパイルと実行を行う。
 
@@ -51,7 +51,7 @@ pascal-p4_20161119.tar.gzアーカイブにwindowsで動作するbin/pcom.exeが
 	
 のようにstoreを大幅に拡張する必要がある。
 
-現状のpcom.p4はこのように構築し、package向けi疑似命令で識別情報付加したものである。
+現状のpcom.p4はこのように構築し、i疑似命令でpackage向けの識別情報を付加したものである。
 
 *参考URL
 **ht_deko
@@ -85,15 +85,15 @@ https://homepages.cwi.nl/~steven/pascal/book/pascalimplementation.html
 https://www.research-collection.ethz.ch/handle/20.500.11850/68666Q
 The pascal "p" compiler
 eth-3054-01.pdf
-ethによるimplementation memo
+ETHによるimplementation memo
 
 https://www.research-collection.ethz.ch/handle/20.500.11850/68712
 The programming language Pascal
 eth-3290-01.pdf
-wirthによる最初の言語仕様
+Wirthによる最初の言語仕様
 
 https://www.research-collection.ethz.ch/handle/20.500.11850/68910
 The programming language Pascal (Revised Report)
 eth-3059-01.pdf
-wirthのよる最終的な言語仕様。この後はANSIやISOによる拡張になる。
+Wirthによる最終的な言語仕様。この後はANSIやISOによる拡張になる。
 

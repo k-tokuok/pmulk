@@ -1,5 +1,5 @@
 複数文字に対する置換 (MultiCharTranslator class)
-$Id: mulk mtr.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk mtr.m 1671 2026-10-08 Thu 20:35:06 kt $
 
 *[man]
 .caption 説明
@@ -14,7 +14,7 @@ $Id: mulk mtr.m 1433 2025-06-03 Tue 21:15:38 kt $
 が指定された場合、acabaはxcyxに置換される。
 
 *imports.@
-	Mulk import: #("csvrd" "wcarray" "optparse")
+	Mulk import: #("csvrd" "wcarray")
 	
 *MultiCharTranslator class.@
 	Object addSubclass: #MultiCharTranslator

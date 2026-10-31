@@ -1,5 +1,5 @@
 text printing
-$Id: mulk print.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk print.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja テキスト印刷
 
 *[man]
@@ -51,7 +51,7 @@ queryサブコマンドはデフォルトプリンタがmm単位で指定され�
 Windowsでのみ動作。
 
 *print tool.@
-	Mulk import: #("dl" "optparse");
+	Mulk import: "dl";
 	Object addSubclass: #Cmd.print
 		instanceVars:
 			--config

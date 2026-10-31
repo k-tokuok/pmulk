@@ -1,5 +1,5 @@
 tee pipe
-$Id: mulk tee.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk tee.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja Tパイプ
 
 *[man]
@@ -19,7 +19,6 @@ Output the contents of standard input to the file FILE and standard output.
 	a -- FILEへ追記する。
 
 *tee tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.tee
 **Cmd.tee >> main: args
 	OptionParser new init: "a" ->:op, parse: args ->args;

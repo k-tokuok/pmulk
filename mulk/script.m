@@ -1,5 +1,5 @@
 create a carbon copy of the command session
-$Id: mulk script.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk script.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja コマンドセッションの写しを作成する
 
 *[man]
@@ -27,7 +27,7 @@ It is not possible to switch consoles while executing commands.
 コマンド実行中にconsoleを切り替える事はできない。
 
 *script tool.@
-	Mulk import: #("console" "optparse" "cmdstr");
+	Mulk import: #("console" "cmdstr");
 	Object addSubclass: #Cmd.script instanceVars: "in out fs",
 		features: #(Reader Writer)
 

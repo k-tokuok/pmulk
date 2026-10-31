@@ -1,5 +1,5 @@
 find differences in text files
-$Id: mulk diff.m 1448 2025-07-03 Thu 14:21:56 kt $
+$Id: mulk diff.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja テキストファイルの差分を求める
 
 *[man]
@@ -42,9 +42,6 @@ FILE2にあってFILE1にない行を
 .caption 関連項目
 Based on "An O(NP) Sequence Comparison Algorithm" by Sun Wu, Udi Manber, Gene Myers, Webb Miller.
 
-*import.@
-	Mulk import: "optparse"
-	
 *Cmd.diff.Cord class.@
 	Object addSubclass: #Cmd.diff.Cord instanceVars: "x y k"
 **Cmd.diff.Cord >> x: xArg y: yArg k: kArg

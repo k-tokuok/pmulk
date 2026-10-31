@@ -1,17 +1,21 @@
 browse class utility
-$Id: mulk classut.m 1668 2026-10-03 Sat 21:08:57 kt $
+$Id: mulk classut.m 1690 2026-10-24 Sat 21:11:45 kt $
 #ja クラス閲覧ユーティリティ
 
 *[man]
 **#en
 .caption SYNOPSIS
 	classut.list
+	classut.methods CLASS
 	classut.hierarchy [CLASS]
 .caption DESCRIPTION
 A utility that is useful for analyzing and investigating classes.
 
 ***classut.list
 Print a list of classes that have been loaded into memory.
+
+***classut.methods
+Print a table listing the CLASS methods, type, frame/context size, bytecode size, and literal table size.
 
 ***classut.hierarchy [CLASS]
 Outputs the inheritance hierarchy starting from CLASS.
@@ -20,6 +24,7 @@ If no class is specified, the hierarchy starts from Object.
 **#ja
 .caption 書式
 	classut.list
+	classut.methods CLASS
 	classut.hierarchy [CLASS]
 .caption 説明
 クラスの分析/調査に有用なユーティリティ。
@@ -27,11 +32,15 @@ If no class is specified, the hierarchy starts from Object.
 ***classut.list
 メモリ上に読み込み済みのクラスの一覧を出力する。
 
+***classut.list CLASS
+CLASSのメソッド一覧、種別、フレーム/コンテキストサイズ、バイトコードサイズ、リテラルテーブルサイズを表形式で出力する。
+
 ***classut.hierarchy [CLASS]
 CLASSを起点とする継承階層を出力する。
 省略時はObjectを起点とする。
 
 *classut tool.@
+	Mulk import: "methdlib";
 	Object addSubclass: #Cmd.classut
 
 **Cmd.classut >> sortClasses: arrayArg
@@ -41,6 +50,24 @@ CLASSを起点とする継承階層を出力する。
 	Mulk selectAsArray: [:c c kindOf?: Class] ->:ar;
 	self sortClasses: ar, do: [:c1 Out putLn: c1 name]
 
+**Cmd.classut >> main.methods: args
+	Mulk at: args first asSymbol ->:cl;
+	[Out putLn: "class,selector,typ,v,bc/nm,lit";
+	Out putLn: ".format 20s,30s,s,i,i,i,i";
+	Out putLn: ".bar";
+	cl methods do:
+		[:m
+		Out put: m belongClass, put: ',', 
+			put: m selector, put: ',';
+		m primitive? ifTrue: [Out put: 'p'];
+		m contextSize <> 0 ifTrue: [Out put: 'c'];
+		m nmid ->:nmid, <> 0 ifTrue: [Out put: 'n'];
+		
+		Out put: ',',
+			put: m nvars, put: ',',
+			put: (nmid = 0 ifTrue: [m bytecodeSize] ifFalse: [nmid]), put: ',',
+			put: m literalSize, putLn]] pipe: "table" to: Out
+		
 **hierarchy tree.
 ***Cmd.classut >> hierarchyTree: classArg depth: depthArg
 	Out putSpaces: depthArg * 2, put: classArg;

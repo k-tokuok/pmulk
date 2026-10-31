@@ -1,5 +1,5 @@
 zip archiver
-$Id: mulk zip.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk zip.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja zipアーカイバ
 
 *[man]
@@ -41,7 +41,7 @@ DIRとして対象のディレクトリを、FILEとして対象のファイル�
 .summary zlib
 
 *import.@
-	Mulk import: #("fbdatal" "optparse" "zlib")
+	Mulk import: #("fbdatal" "zlib")
 	
 *Zip.Entry class.@
 	Object addSubclass: #Zip.Entry instanceVars:

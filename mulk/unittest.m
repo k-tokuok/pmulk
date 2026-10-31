@@ -1,5 +1,5 @@
 unit test utility
-$Id: mulk unittest.m 1592 2026-04-30 Thu 20:40:48 kt $
+$Id: mulk unittest.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ユニットテストユーティリティ
 
 *[man]
@@ -298,7 +298,6 @@ If this file exists after test method execution, it is automatically deleted.
 	self testClasses: set
 
 *unittest tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.unittest instanceVars: "driver"
 **Cmd.unittest >> driverSetup: op
 	UnitTest.Driver new ->driver;

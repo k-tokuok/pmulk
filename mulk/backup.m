@@ -1,5 +1,5 @@
 differential backup
-$Id: mulk backup.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk backup.m 1691 2026-10-25 Sun 21:08:11 kt $
 #ja 差分バックアップ
 
 *[man]
@@ -45,8 +45,6 @@ restoreサブコマンドでは復元リストの一部を渡す事で、一部�
 	f -- フルバックアップを行う。
 
 *backup tool.@
-	Mulk import: "optparse";
-	
 	Object addSubclass: #Cmd.backup
 		instanceVars: "backupDir targetDir "
 			+ "contents? modtime? lastCode newCode lastMap modified?"
@@ -181,7 +179,9 @@ restoreサブコマンドでは復元リストの一部を渡す事で、一部�
 		block value: path]
 ***Cmd.backup >> removeFile: file
 	Kernel currentProcess printCall;
-	file remove
+	file none? 
+		ifTrue: [Out putLn: "missing file " + file]
+		ifFalse: [file remove]
 ***Cmd.backup >> removeEmptyDir: dir
 	dir childFiles do:
 		[:subdir
@@ -202,8 +202,7 @@ restoreサブコマンドでは復元リストの一部を渡す事で、一部�
 	st to: en, do:
 		[:ix
 		list at: ix ->:fn;
-		self contents: fn do: [:p1 removes add: p1];
-		self removeFile: backupDir + fn];
+		self contents: fn do: [:p1 removes add: p1]];
 
 	[:p2 removes includes?: p2, ifTrue: [removes remove: p2]] ->:block;
 	st <> 0 ifTrue: [self contents: (list at: st - 1) do: block];
@@ -217,4 +216,6 @@ restoreサブコマンドでは復元リストの一部を渡す事で、一部�
 
 	removeDirs do:
 		[:dn
-		self removeEmptyDir: backupDir + dn]
+		self removeEmptyDir: backupDir + dn];
+		
+	st to: en, do: [:ix2 self removeFile: backupDir + (list at: ix2)]

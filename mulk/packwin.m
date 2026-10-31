@@ -1,5 +1,5 @@
 create Mulk/Windows binary package
-$Id: mulk packwin.m 1667 2026-10-02 Fri 16:53:45 kt $
+$Id: mulk packwin.m 1689 2026-10-24 Sat 15:39:15 kt $
 #ja Mulk/Windowsバイナリパッケージを作成する
 
 *[man]
@@ -7,35 +7,37 @@ $Id: mulk packwin.m 1667 2026-10-02 Fri 16:53:45 kt $
 .caption SYNOPSIS
 	packwin [OPTION] ZIP
 .caption DESCRIPTION
-Create a Mulk binary package for Windows and compress it in ZIP format.
+Create a Mulk binary package for Windows.
 
 .caption OPTION
-	l LANG -- Language specification (en|ja). If omitted, Mulk.lang is assumed to be specified.
-	c CHARSET -- Character code (utf8|sjis). If omitted, it is selected appropriately according to the language specification.
-	C -- Create new mulk.exe and base.mi. On Windows, you need Visual C++; on Unix, you need Wine and a Mingw-based toolchain.
+	c -- Build mulk.exe and mulk.mi from source.
+	    Requires Visual C++ on Windows and the Wine and MinGW toolchains on Unix.
+	    If omitted, the versions in the system directory are used as-is.
+ 	j -- Create the Japanese version.
 .caption SEE ALSO
 .summary package
 **#ja
 .caption 書式
 	packwin [OPTION] ZIP
 .caption 説明
-Windows向けMulkバイナリパッケージを作り、ZIP形式で圧縮する。
+Windows向けMulkバイナリパッケージを作成する。
 
 .caption オプション
-	l LANG -- 言語指定(en|ja)。省略時はMulk.langが指定されたものとする。
-	c CHARSET -- 文字コード(utf8|sjis)。省略時は言語指定によって適切に選ばれる。
-	C -- mulk.exeとbase.miを新規に作成する。WindowsではVisual-C++を、Unixではwineとmingwベースのツールチェインが必要。
+	c -- mulk.exeとmulk.miをソースから構築する。
+		WindowsではVisual-C++、Unixではwineとmingwツールチェインが必要。
+		省略時はシステムディレクトリのそれをそのまま使用する。
+	j -- 日本語版を作成する。
 .caption 関連項目
 .summary package
 
 *packwin tool.@
-	Mulk import: #("optparse" "tempfile");
+	Mulk import: "tempfile";
 	Object addSubclass: #Cmd.packwin instanceVars: 
-		"lang charset ctrdst baseDir compileDir"
+		"ja? ctrdst baseDir compileDir"
 
 **->Cmd.packwin.install.bat
 cd /d "%~dp0"
-install\mulk -i install/mulk0.mi "Mulk load: \"install/install.m\""
+install\mulk -mCmd.eval "Mulk load: \"install/install.m\""
 
 **->Cmd.packwin.install.m
 installer for Windows binary kit.
@@ -62,8 +64,6 @@ installer for Windows binary kit.
 ****Installer >> make_mulk_mi
 	Out putLn: "\"mulk\" asFile ->Mulk.systemDirectory;",
 		putLn: "\"work\" asFile ->Mulk.workDirectory;",
-		putLn: "Mulk import: \"icmd\";",
-		putLn: "#Cmd.icmd ->Mulk.defaultMainClass;",
 		putLn: "Mulk save: \"bin/mulk.mi\""
 ****Installer >> make_icmd_mc
 	Out putLn: "set.home",
@@ -92,7 +92,7 @@ installer for Windows binary kit.
 	"mkdir bin" runCmd;
 	"mkdir work" runCmd;
 	"cp install/mulk.exe bin" runCmd;
-	[self make_mulk_mi] pipe: "os -i install\\mulk -i install/mulk0.mi";
+	[self make_mulk_mi] pipe: "os -i install\\mulk -mCmd.eval";
 	[self make_icmd_mc] pipeTo: (self customFile: "work/icmd.mc" asFile);
 	[self make_mulkv_mc] pipeTo: (self customFile: "work/mulkv.mc" asFile);
 	[self make_mulkv_bat] pipeTo: (self customFile: "bin/mulkv.bat" asFile)
@@ -111,40 +111,28 @@ if "%1"=="/a" for %%i in (libbz2.dll libjpeg-9.dll libpng16.dll readme.txt sqlit
 **Cmd.packwin >> make_mulk_ar: destArg
 	TempFile create ->:dir, mkdir quotedPath ->:qdir;
 	"pw" ->:expr;
-	lang = "en" ifTrue: [expr + "-ja" ->expr];
+	ja? ifFalse: [expr + "-ja" ->expr];
 	
-	"package " + expr + '#' + lang + '@' + ctrdst + ' ' + qdir, runCmd;
+	"package " + expr + '#' + (ja? ifTrue: ["ja"] ifFalse: ["en"]) + '@' 
+		+ ctrdst + ' ' + qdir, runCmd;
 	"ar.c " + qdir, pipeTo: destArg;
 	"rm " + qdir, runCmd
-**Cmd.packwin >> make_mulk_exe
+**Cmd.packwin >> compile
 	TempFile create mkdir ->compileDir ->baseDir, chdirDo:
 		["package vm+pws@" + ctrdst + " .", runCmd;
 		"os -o " 
 			+ (Mulk.hostOS = #windows 
 				ifTrue: ["nmake /fvc.mak"] 
 				ifFalse: ["make hostos=windows cross=wine"])
-			+ " mulk.exe base.mi", runCmd]
-**Cmd.packwin >> make_mulk0_mi
-	baseDir chdirDo:
-		["os -io" ->:cmd;
-		Mulk.hostOS <> #windows ifTrue: [cmd + " wine" ->cmd];
-		cmd + " mulk -i base.mi" ->cmd;
-		[Out putLn: "Mulk import: #(\"crlf\" \"optparse\" \"pipe\");";
-		charset = "sjis" ifTrue: [Out putLn: "Mulk import: \"cp932\";"];
-		Out put: '"', put: lang, putLn: "\" ->Mulk.lang;";
-		Out putLn: "nil ->Mulk.systemDirectory ->Mulk.workDirectory;";
-		Out putLn: "Mulk save: \"1.wk\""] pipe: cmd];
-	baseDir + "1.wk"!
+			+ " build=build" + (ja? ifTrue: ['j'] ifFalse: [""]) + ".m", 
+			runCmd]
 **Cmd.packwin >> main: args
-	OptionParser new init: "l:c:C" ->:op, parse: args ->args;
-	op at: 'l' ->:opt, nil? ifTrue: [Mulk.lang] ifFalse: [opt] ->lang;
-	op at: 'c' ->opt, nil?
-		ifTrue: [lang = "ja" ifTrue: ["sjis"] ifFalse: ["utf8"]]
-		ifFalse: [opt] ->charset;
+	OptionParser new init: "jc" ->:op, parse: args ->args;
+	
+	op at: 'j' ->ja?,
+		ifTrue: ["sc"] ifFalse: ["uc"] ->ctrdst;
 		
 	Mulk.systemDirectory ->baseDir;
-	charset = "sjis" ifTrue: ["s"] ifFalse: ["u"] ->ctrdst;
-	ctrdst + "c" ->ctrdst;
 	
 	TempFile create ->:topDir;
 	[Out put: Cmd.packwin.install.bat] pipe: "ctr = " + ctrdst, 
@@ -154,9 +142,9 @@ if "%1"=="/a" for %%i in (libbz2.dll libjpeg-9.dll libpng16.dll readme.txt sqlit
 	[Out put: Cmd.packwin.dllsetup.bat] pipe: "ctr = " + ctrdst,
 		pipeTo: topDir + "install/dllsetup.bat";
 	self make_mulk_ar: topDir + "install/mulk.ar";
-	op at: 'C', ifTrue: [self make_mulk_exe];
+	op at: 'c', ifTrue: [self compile];
 	baseDir + "mulk.exe" pipeTo: topDir + "install/mulk.exe";
-	self make_mulk0_mi pipeTo: topDir + "install/mulk0.mi";
+	baseDir + "mulk.mi" pipeTo: topDir + "install/mulk.mi";
 
 	"zip.c " + args first + ' ' + topDir quotedPath, runCmd;
 	"rm " + topDir quotedPath, runCmd;

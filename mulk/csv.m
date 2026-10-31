@@ -1,5 +1,5 @@
 csv field processing
-$Id: mulk csv.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk csv.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja csvフィールド処理
 
 *[man]
@@ -27,7 +27,7 @@ Lines with less than the specified number of fields are ignored.
 	t -- テキストとして出力する。
 
 *csv tool.@
-	Mulk import: #("csvrd" "csvwr" "optparse");
+	Mulk import: #("csvrd" "csvwr");
 	Object addSubclass: #Cmd.csv
 **Cmd.csv >> main: args
 	OptionParser new init: "a:l:t" ->:op, parse: args ->args;

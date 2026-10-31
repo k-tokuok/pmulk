@@ -1,5 +1,5 @@
 execute a command on a line for each of the standard input
-$Id: mulk foreach.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk foreach.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 標準入力のそれぞれに行に対してコマンドを実行する
 
 *[man]
@@ -25,7 +25,7 @@ The replacement character is '%' by default.
 	r CHAR -- 置換文字をCHARに設定する。
 
 *foreach tool.@
-	Mulk import: #("optparse" "cmdstr");
+	Mulk import: "cmdstr";
 	Object addSubclass: #Cmd.foreach
 **Cmd.foreach >> replace: arg from: rchar to: dest
 	StringWriter new ->:wr;

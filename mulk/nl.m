@@ -1,5 +1,5 @@
 number lines
-$Id: mulk nl.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk nl.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 行番号の付加
 
 *[man]
@@ -25,7 +25,7 @@ STARTで先頭行の行番号を指定出来る。
 	w WIDTH -- 行番号の幅を指定する。省略時は7とする。
 	
 *nl tool.@
-	Mulk import: #("optparse" "numlnwr");
+	Mulk import: "numlnwr";
     Object addSubclass: #Cmd.nl
 **Cmd.nl >> main: args
 	OptionParser new init: "w:" ->:op, parse: args ->args;

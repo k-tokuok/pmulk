@@ -1,5 +1,5 @@
 ascii code table
-$Id: mulk asctable.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk asctable.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ASCIIコード表
 
 *[man]
@@ -21,7 +21,6 @@ ASCIIコード表を表示する。
 	8 -- 8bitのコード範囲を表示する
 	
 *asctable tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.asctable
 **Cmd.asctable >> main: args
 	OptionParser new init: "8" ->:op, parse: args ->args;

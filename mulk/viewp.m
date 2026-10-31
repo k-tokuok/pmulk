@@ -1,5 +1,5 @@
 View.p class
-$Id: mulk viewp.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk viewp.m 1670 2026-10-05 Mon 21:00:14 kt $
 #ja
 
 *[man]
@@ -103,8 +103,15 @@ Open a View with width widthArg pixels and height heightArg pixels.
 **View.p >> putMonochromeImageX: x Y: y bitmap: bitmap width: w height: h
 		foreground: fg background: bg
 	$view_put_monochrome_image
+
 **View.p >> loadKeymap: fileArg
 	Kernel propertyAt: 202 put: fileArg path
+***[man.m]
+****#en
+Load the keymap file.
+****#ja
+キーマップファイルを読み込む。
+
 **View.p >> shiftMode: modeArg
 	Kernel propertyAt: 203 put: modeArg
 **View.p >> eventFilter: modeArg

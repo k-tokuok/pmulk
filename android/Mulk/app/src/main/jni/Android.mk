@@ -1,6 +1,6 @@
 #
 #	Android.mk
-#	$Id: mulk/android Android.mk 1442 2025-06-12 Thu 10:05:28 kt $
+#	$Id: mulk/android Android.mk 1691 2026-10-25 Sun 21:08:11 kt $
 #
 LOCAL_PATH:=$(call my-dir)
 
@@ -11,7 +11,7 @@ mulk=$(LOCAL_PATH)/../../../../../../mulk
 LOCAL_MODULE:=mulk
 LOCAL_SRC_FILES:=xmain.c \
 	$(mulk)/om.c $(mulk)/ir.c $(mulk)/gc.c $(mulk)/prim.c \
-	$(mulk)/ip.c $(mulk)/sint.c $(mulk)/lpint.c $(mulk)/os.c \
+	$(mulk)/ip.c $(mulk)/nm.c $(mulk)/sint.c $(mulk)/lpint.c $(mulk)/os.c \
 	$(mulk)/float.c $(mulk)/fbarray.c \
 	$(mulk)/std.c $(mulk)/xarray.c $(mulk)/heap.c $(mulk)/xbarray.c \
 	$(mulk)/osu.c $(mulk)/pfu.c $(mulk)/log.c

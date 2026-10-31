@@ -1,8 +1,8 @@
 #
 #	Makefile for Borland C.
-#	$Id: mulk bc.mak 1433 2025-06-03 Tue 21:15:38 kt $
+#	$Id: mulk bc.mak 1688 2026-10-24 Sat 06:33:59 kt $
 #
-#	make -fbc.mak [bcver=5|7] [setup=setup.m]
+#	make -fbc.mak [bcver=5|7] [build=build.m]
 #		bcver=5 for Borland C++ 5.5.1.
 #		bcver=7 for Embacadero C++ 7.3 of C++ Builder 10.2.
 #
@@ -29,8 +29,8 @@ lflags=$(uflags)
 link=$(cc) $(lflags) -e$@ $**
 ppflags=windows caseInsensitiveFileName
 
-!ifndef setup
-setup=setup.m
+!ifndef build
+build=build.m
 !endif
 
 .c.obj:
@@ -54,13 +54,10 @@ xc.lib: std.obj heap.obj xbarray.obj xctype.obj splay.obj xgetopt.obj log.obj \
 	xarray.obj osw.obj pfw.obj cqueue.obj iqueue.obj xwchar.obj coord.obj \
 	csplit.obj termw.obj vieww.obj \
 	om.obj omd.obj gc.obj prim.obj ir.obj lex.obj \
-	ip.obj sint.obj lpint.obj os.obj float.obj fbarray.obj \
+	ip.obj nm0.obj sint.obj lpint.obj os.obj float.obj fbarray.obj \
 	term.obj dl.obj view.obj vkey.obj
 	del xc.lib
 	for %i in ($**) do tlib /C xc.lib +%i
-
-mulk.exe: mulk.obj mulkprim.obj xc.lib
-	$(link)
 
 ib.exe: ib.obj ibprim.obj xc.lib
 	$(link)
@@ -74,15 +71,17 @@ ib.wk: mtoib.exe pp.exe base.m
 	copy 2.wk+3.wk $@
 base.wk: pp.exe base.m
 	.\pp $(ppflags) <base.m >$@
-base.mi: ib.exe ib.wk base.wk mulkprim.wk
-	.\ib "Mulk load: \"base.wk\", save: \"$@\""
-mulk.mi: mulk.exe base.mi $(setup)
-	.\mulk -ibase.mi "Mulk load: \"$(setup)\", save: \"$@\""
+base.mi nm.wk nmdef.wk build.wk: \
+	ib.exe ib.wk base.wk mulkprim.wk $(build) nmut.m nm.d
+	.\ib "Mulk load: \"$(build)\""
 
-icmd.mi: mulk.exe base.mi setup.m
-	.\mulk -ibase.mi "Mulk load: \"setup.m\", save: \"$@\""
-test: mulk.exe icmd.mi unittest.m
-	.\mulk -iicmd.mi unittest base.m
+mulk.exe: mulk.obj mulkprim.obj nm.obj xc.lib
+	$(link)
+mulk.mi: mulk.exe base.mi $(setup)
+	.\mulk -ibase.mi "Mulk load: \"build.wk\""
+
+test: mulk.exe mulk.mi unittest.m
+	.\mulk unittest base.m
 
 clean:
 	del *.obj *.lib *.wk *.mi *.exe *.tds *.bak

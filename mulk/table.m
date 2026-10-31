@@ -1,5 +1,5 @@
 table formatting and processing
-$Id: mulk table.m 1629 2026-08-07 Fri 20:23:54 kt $
+$Id: mulk table.m 1686 2026-10-22 Thu 22:10:24 kt $
 #ja 表の整形と加工
 
 *[man]
@@ -103,7 +103,7 @@ groupを切り換える。
 	f カラム書式 -- ".format"命令で指定されたカラム書式ではなく、指定の書式で整形する。
 
 *import.@
-	Mulk import: #("csvrd" "optparse")
+	Mulk import: #("csvrd")
 	
 *Table.Array class.@
 	Array addSubclass: #Table.Array instanceVars: "filler"
@@ -200,6 +200,21 @@ Specify a String or Number instance as the valueArg.
 
 valueArgとしてはStringかNumberのインスタンスを指定する。
 
+**Table.DataRow >> add: objectArg beforeIndex: posArg
+	array add: objectArg beforeIndex: posArg
+***[man.m]
+****#en
+Insert objectArg immediately before the posArg-th column.
+****#ja
+posArg番目のカラムの直前にobjectArgを挿入する。
+
+**Table.DataRow >> removeAt: posArg
+	array removeAt: posArg
+***[man.m]
+****#en
+Remove the posArg-th column.
+****#ja
+posArg番目のカラムを削除する。
 **Table.DataRow >> numberAt: posArg ifError: blockArg
 	array at: posArg ->:result;
 	result kindOf?: Number, ifTrue: [result!];
@@ -412,12 +427,15 @@ If the column content cannot be interpreted as a number, 0 is returned.
 		Out putLn]
 
 *Table.Sorter class.@
-	Object addSubclass: #Table.Sorter instanceVars: "colIx colStr rows"
+	Object addSubclass: #Table.Sorter instanceVars: "colRvs colIx colStr rows"
 **Table.Sorter >> init: specArg
+	Array new ->colRvs;
 	Array new ->colIx;
 	Array new ->colStr;
 	AheadReader new init: specArg ->:rd;
-	[colIx addLast: rd skipInteger;
+	[rd nextChar = '-' ->:rvs?, ifTrue: [rd skipChar];
+	colRvs addLast: rvs?;
+	colIx addLast: rd skipInteger;
 	rd nextChar = 's' ->:string?, ifTrue: [rd skipChar];
 	colStr addLast: string?;
 	rd nextChar = ','] whileTrue: [rd skipChar]
@@ -432,7 +450,8 @@ If the column content cannot be interpreted as a number, 0 is returned.
 			ifFalse:
 				[r1 numberAt: ix ifError: [1.0e100] ->c1;
 				r2 numberAt: ix ifError: [1.0e100] ->c2];
-		c1 <> c2 ifTrue: [c1 < c2!]];
+		c1 <> c2 ifTrue: 
+			[colRvs at: i, ifTrue: [c1 > c2] ifFalse: [c1 < c2]]!];
 	false!
 **Table.Sorter >> sort: rowsArg
 	rowsArg ->rows;
@@ -473,9 +492,10 @@ specArg is a sequence of column numbers separated by ',', which is compared as a
 Table.Rowの配列をspecArgに基いて昇順に整列する。
 
 specArgは','で区切られたカラム番号の列で、sを付加すると文字列として、さもなくば数値として比較する。
+カラム番号の前に'-'を付加すると逆順に整列する。
 
 *Table class.@
-	Object addSubclass: #Table instanceVars: "rows format"
+	Object addSubclass: #Table instanceVars: "args rows format"
 		+ " line lastGroup"
 **[man.c]
 ***#en
@@ -483,9 +503,11 @@ Table object
 ***#ja
 表オブジェクト
 
-**Table >> init
+**Table >> init: argsArg
+	argsArg ->args;
 	Table.Array new ->rows;
-	"" ->format
+	"" ->format;
+	0 ->lastGroup
 **Table >> columnCount
 	rows inject: 0 into: [:cc :r cc max: r size]!
 	
@@ -528,16 +550,29 @@ Table object
 	typeArg = #data ifTrue: 
 		[rows addLast: (Table.DataRow new init: lastGroup, parse: line)!];
 	self assertFailed
-***Table >> read
-	0 ->lastGroup;
-	[self fetchLine ->:type, = #eof] whileFalse: [self parseLine: type]
 
 **Table >> print: formatArg
 	Table.Printer new init: self format: formatArg, print
 **Table >> print
 	self print: format
 	
-**utility.
+**utility/api
+***Table >> args
+	args!
+****[man.m]
+*****#en
+Returns the command-line arguments used when executing the table.
+*****#ja
+table実行時のコマンドライン引数を返す。
+
+***Table >> read
+	[self fetchLine ->:type, = #eof] whileFalse: [self parseLine: type]
+****[man.m]
+*****#en
+Reads the contents of standard input starting from the evaluation position.
+*****#ja
+評価位置以降に標準入力の内容を読み込む。
+
 ***Table >> rows
 	rows!
 ****[man.m]
@@ -578,7 +613,7 @@ Replace the specified group number rows with the contents of arrayArg.
 	Object addSubclass: #Cmd.table
 **Cmd.table >> main: args
 	OptionParser new init: "f:" ->:op, parse: args ->args;
-	Table new ->:table;
+	Table new init: args ->:table;
 	args empty? 
 		ifTrue: [table read]
 		ifFalse: [args first asFile pipe: [table read] to: Out];

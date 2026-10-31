@@ -1,5 +1,5 @@
 output lines that match a regular expression
-$Id: mulk grep.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk grep.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja 正規表現にマッチする行を出力する
 
 *[man]
@@ -46,7 +46,7 @@ nは一桁の数値のみ指定可能。
 .summary csvrd
 
 *grep tool.@
-	Mulk import: #("optparse" "regexp" "csvrd");
+	Mulk import: #("regexp" "csvrd");
 	Object addSubclass: #Cmd.grep instanceVars: 
 		"exclude? lineNumber? file? fn re output csvrd field column"
 **Cmd.grep >> convert: s

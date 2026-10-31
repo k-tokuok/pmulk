@@ -1,5 +1,5 @@
 archiver
-$Id: mulk ar.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk ar.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja アーカイバ
 
 *[man]
@@ -25,7 +25,6 @@ DIRとして対象のディレクトリと、FILEとして対象のファイル�
 	f -- 標準入力から対象ファイルの一覧を読み込む。
 	
 *ar tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.ar instanceVars: "baseDir fileNames"
 **Cmd.ar >> writeString: stringArg
 	Out put: stringArg, putByte: 0

@@ -1,5 +1,5 @@
 execute host OS commands
-$Id: mulk os.m 1544 2026-02-22 Sun 21:09:09 kt $
+$Id: mulk os.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja ホストOSのコマンドを実行
 
 *[man]
@@ -43,7 +43,7 @@ ARGはそれぞれがquoteされたコマンド及び引数列として解釈さ
 	s -- PATHの一覧出力を抑止する (os.path)
 *os tool.@
 	Mulk addGlobalVar: #Cmd.os.verbose?, set: false;
-	Mulk import: #("optparse" "tempfile");
+	Mulk import: "tempfile";
 	Object addSubclass: #Cmd.os
 	
 **Mulk.hostOS = #windows >

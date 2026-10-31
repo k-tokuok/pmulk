@@ -1,6 +1,6 @@
 #
 #	c source dependency.
-#	$Id: mulk make.d 1433 2025-06-03 Tue 21:15:38 kt $
+#	$Id: mulk make.d 1685 2026-10-22 Thu 17:20:41 kt $
 #
 # following rules are generated automatically.
 # !ls ?*.c | cdep $(objsuf)
@@ -26,6 +26,8 @@ mtoib.$(objsuf): mtoib.c std.h config.h u64.h xbarray.h
 mulk.$(objsuf): mulk.c std.h config.h u64.h xgetopt.h pf.h xbarray.h om.h xarray.h gc.h ir.h ip.h
 mulkprim.$(objsuf): mulkprim.c std.h config.h u64.h om.h xarray.h mulkprim.wk
 mulks.$(objsuf): mulks.c std.h config.h u64.h pf.h xbarray.h om.h xarray.h gc.h ir.h ip.h mulks.wk
+nm.$(objsuf): nm.c std.h config.h u64.h om.h xarray.h gc.h ip.h prim.h xbarray.h nm.wk nmdef.wk
+nm0.$(objsuf): nm0.c std.h config.h u64.h om.h xarray.h
 oauthlr.$(objsuf): oauthlr.c std.h config.h u64.h
 om.$(objsuf): om.c std.h config.h u64.h mem.h heap.h om.h xarray.h
 omd.$(objsuf): omd.c std.h config.h u64.h log.h xbarray.h om.h xarray.h

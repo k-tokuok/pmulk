@@ -1,5 +1,5 @@
 load module file
-$Id: mulk ld.m 1592 2026-04-30 Thu 20:40:48 kt $
+$Id: mulk ld.m 1671 2026-10-08 Thu 20:35:06 kt $
 #ja モジュールファイルの読み込み
 
 *[man]
@@ -23,7 +23,6 @@ If the file name is omitted, load the contents of standard input.
 	s -- システムディレクトリ下のファイルを読み込む。
 
 *ld tool.@
-	Mulk import: "optparse";
 	Object addSubclass: #Cmd.ld
 **Cmd.ld >> main: args
 	args empty?
