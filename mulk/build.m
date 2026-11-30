@@ -1,5 +1,5 @@
 standard build script
-$Id: mulk build.m 1692 2026-10-26 Mon 21:30:34 kt $
+$Id: mulk build.m 1703 2026-11-08 Sun 20:40:04 kt $
 #ja 標準ビルドスクリプト
 
 *[man]
@@ -45,11 +45,11 @@ mulk.exeは起動時に自身と同じフォルダにあるmulk.miを読み込�
 
 *setup cmd.@
 	"." asFile ->Mulk.systemDirectory;
-	Mulk import: "cmd"
+	Mulk import: "cmdlib"
 	
 *make nm.wk, nmdef.wk, build.wk.@
 	reader getLn;
-	reader pipe: [Cmd.cmd new main: #()] to: Out
+	reader pipe: "cmd" to: Out
 **
 grep -e ^; <nm.d | nmut.cg >nm.wk
 grep ^NM <nm.wk >nmdef.wk
@@ -57,7 +57,7 @@ echo "*@" >build0.wk
 cat <<_ >>build0.wk
 	Mulk.hostOS = #windows | (Mulk.hostOS = #dos)
 		ifTrue: [Mulk import: "crlf"];
-	Mulk import: "icmd";
+	Mulk import: "cmdlib";
 	#Cmd.icmd ->Mulk.defaultMainClass;
 	nil ->Mulk.systemDirectory ->Mulk.workDirectory;
 _

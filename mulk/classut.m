@@ -1,5 +1,5 @@
 browse class utility
-$Id: mulk classut.m 1690 2026-10-24 Sat 21:11:45 kt $
+$Id: mulk classut.m 1700 2026-11-06 Fri 21:16:42 kt $
 #ja クラス閲覧ユーティリティ
 
 *[man]
@@ -14,7 +14,7 @@ A utility that is useful for analyzing and investigating classes.
 ***classut.list
 Print a list of classes that have been loaded into memory.
 
-***classut.methods
+***classut.methods CLASS
 Print a table listing the CLASS methods, type, frame/context size, bytecode size, and literal table size.
 
 ***classut.hierarchy [CLASS]
@@ -32,7 +32,7 @@ If no class is specified, the hierarchy starts from Object.
 ***classut.list
 メモリ上に読み込み済みのクラスの一覧を出力する。
 
-***classut.list CLASS
+***classut.methods CLASS
 CLASSのメソッド一覧、種別、フレーム/コンテキストサイズ、バイトコードサイズ、リテラルテーブルサイズを表形式で出力する。
 
 ***classut.hierarchy [CLASS]

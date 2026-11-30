@@ -1,5 +1,5 @@
 pause
-$Id: mulk pause.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk pause.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja 一時停止
 
 *[man]
@@ -21,5 +21,4 @@ Output a message and stop until the enter key is pressed.
 	args empty? 
 		ifTrue: ["--pause. press enter key?"]
 		ifFalse: [args asString] ->:msg;
-	Out0 put: msg;
-	In0 getLn
+	Prompt getString: msg

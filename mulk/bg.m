@@ -1,5 +1,5 @@
 background execution
-$Id: mulk bg.m 1592 2026-04-30 Thu 20:40:48 kt $
+$Id: mulk bg.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja バックグラウンド実行
 
 *[man]
@@ -28,7 +28,7 @@ Any other input terminates.
 それ以外の入力で終了する。
 
 *bg tool.@
-	Mulk import: #("pi" "tempfile" "prompt" "cmdstr");
+	Mulk import: #("pi" "tempfile");
 	Object addSubclass: #Cmd.bg instanceVars: "queue"
 	
 **Cmd.bg >> lockDo: block
@@ -104,7 +104,7 @@ Any other input terminates.
 	queue empty? ifTrue: [self!];
 	queue size timesDo: 
 		[:i Out put: i, put: ": ", putLn: (queue at: i) cdr];
-	Prompt getString: "[c|r]no" ->:ln;
+	Prompt getString: "[c|r]no?" ->:ln;
 	ln empty? ifTrue: [self!];
 	ln first ->:ch, = 'c' | (ch = 'r') ifFalse: [Out putLn: "?"!];
 	ln copyFrom: 1, asInteger ->:no;

@@ -1,5 +1,5 @@
 debugger
-$Id: mulk debug.m 1685 2026-10-22 Thu 17:20:41 kt $
+$Id: mulk debug.m 1702 2026-11-07 Sat 21:16:13 kt $
 #ja デバッガ
 
 *[man]
@@ -17,7 +17,6 @@ If started with a breakpoint set, it stops when the breakpoint is reached and di
 
 You can use the following commands.
 
-	! COMMAND -- Execute COMMAND.
 	@ EXPR -- Evaluate EXPR in the current frame.
 	b [CLASS SELECTOR] [POS] -- Set/display breakpoints.
 	c -- Continue execution.
@@ -55,7 +54,6 @@ When the r command is executed without arguments, all breakpoints are removed.
 
 以下のコマンドが使用可能。
 
-	! COMMAND -- COMMANDを実行する。
 	@ EXPR -- 現在のフレームでEXPRを評価する。
 	b [CLASS SELECTOR] [POS] -- ブレークポイントの設定/表示。
 	c -- 実行を継続。
@@ -312,8 +310,6 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 		[:e
 		verbose? ifTrue: [e printStackTrace];
 		Out putLn: e message]
-***Debug.class >> command.cmd: arg
-	arg copyFrom: 1, runCmd
 ***Debug.class >> command.eval: arg
 	self curFrame ->:f;
 	f eval: (arg copyFrom: 1) ->:result;
@@ -357,7 +353,6 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 ***Debug.class >> command: arg
 	arg empty? ifTrue: [self!];
 	arg first ->:ch;
-	ch = '!' ifTrue: [self fence: [self command.cmd: arg]!];
 	ch = '@' ifTrue: [self fence: [self command.eval: arg]!];
 
 	arg split: ' ', asArray ->:args;
@@ -380,8 +375,7 @@ rコマンドを引数無しで実行すると全てのブレークポイント�
 	ch = 'r' ifTrue: [self fence: [self command.removebp: args]!];
 	Out putLn: "?"
 ***Debug.class >> commandLoop
-	[Out put: "debug>";
-	self command: In getLn] loop
+	[self command: (Prompt getString: "debug>")] loop
 
 **Debug.class >> breaksp: spArg
 	self log: "break";

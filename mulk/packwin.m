@@ -1,5 +1,5 @@
 create Mulk/Windows binary package
-$Id: mulk packwin.m 1689 2026-10-24 Sat 15:39:15 kt $
+$Id: mulk packwin.m 1711 2026-11-22 Sun 21:07:45 kt $
 #ja Mulk/Windowsバイナリパッケージを作成する
 
 *[man]
@@ -67,19 +67,17 @@ installer for Windows binary kit.
 		putLn: "Mulk save: \"bin/mulk.mi\""
 ****Installer >> make_icmd_mc
 	Out putLn: "set.home",
-		putLn: "os.path -s " + "dll" asFile quotedPath,
 		putLn: "ld -s h.m",
 		putLn: "ld -s clipw.m"
 ****Installer >> make_mulkv_mc
-	Out putLn: "cmd " + "work/icmd.mc" asFile quotedPath,
-		putLn: "cd ~",
+	Out putLn: "cd ~",
 		putLn: "viewopen";
 	Mulk.lang = "ja" ifTrue: [Out putLn: "skk"];
 	Out putLn: "hidecnsl",
-		putLn: "icmd.next wb"
+		putLn: "wb -s wbv"
 ****Installer >> make_mulkv_bat
 	Out putLn: "start \"\" " + "bin/mulk.exe" asFile quotedHostPath 
-		+ " -- -s " + "work/mulkv.mc" asFile quotedPath
+		+ " cmd " + "work/mulkv.mc" asFile quotedPath
 ****Installer >> customFile: fileArg
 	fileArg readableFile? ifTrue:
 		[fileArg + ".." + (fileArg name + ".new") ->fileArg];
@@ -88,7 +86,6 @@ installer for Windows binary kit.
 	self extract;
 	"mulk" asFile ->Mulk.systemDirectory;
 	"work" asFile ->Mulk.workDirectory;
-	Mulk import: "cmd";
 	"mkdir bin" runCmd;
 	"mkdir work" runCmd;
 	"cp install/mulk.exe bin" runCmd;
@@ -103,10 +100,12 @@ Installer new start
 **->Cmd.packwin.dllsetup.bat
 rem dllsetup [/a] -- download dll from github, /a to download all
 cd /d "%~dp0"
-mkdir ..\dll
 set url=https://raw.githubusercontent.com/k-tokuok/pmulk/master/dll
-curl -o ../dll/zlib1.dll %url%/zlib1.dll
-if "%1"=="/a" for %%i in (libbz2.dll libjpeg-9.dll libpng16.dll readme.txt sqlite3.dll) do curl -o ..\dll\%%i %url%/%%i
+curl -o ../bin/zlib1.dll %url%/zlib1.dll
+if "%1"=="/a" for %%i in (libbz2.dll libjpeg-9.dll libpng16.dll readme.txt sqlite3.dll) do curl -o ..\bin\%%i %url%/%%i
+**->Cmd.packwin.compile.bat
+call "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+nmake /fvc.mak build=%1
 
 **Cmd.packwin >> make_mulk_ar: destArg
 	TempFile create ->:dir, mkdir quotedPath ->:qdir;
@@ -120,11 +119,12 @@ if "%1"=="/a" for %%i in (libbz2.dll libjpeg-9.dll libpng16.dll readme.txt sqlit
 **Cmd.packwin >> compile
 	TempFile create mkdir ->compileDir ->baseDir, chdirDo:
 		["package vm+pws@" + ctrdst + " .", runCmd;
+		[Out put: Cmd.packwin.compile.bat] pipeTo: "compile.bat" asFile;
+		"build" + (ja? ifTrue: ['j'] ifFalse: [""]) + ".m" ->:buildm;
 		"os -o " 
 			+ (Mulk.hostOS = #windows 
-				ifTrue: ["nmake /fvc.mak"] 
-				ifFalse: ["make hostos=windows cross=wine"])
-			+ " build=build" + (ja? ifTrue: ['j'] ifFalse: [""]) + ".m", 
+				ifTrue: ["compile " + buildm] 
+				ifFalse: ["make hostos=windows cross=wine build=" + buildm]),
 			runCmd]
 **Cmd.packwin >> main: args
 	OptionParser new init: "jc" ->:op, parse: args ->args;

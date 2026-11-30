@@ -1,5 +1,5 @@
 chat with Google Gemini
-$Id: mulk gemini.m 1649 2026-09-12 Sat 08:36:59 kt $
+$Id: mulk gemini.m 1711 2026-11-22 Sun 21:07:45 kt $
 #ja Google Geminiとチャットする
 
 *[man]
@@ -12,10 +12,7 @@ See manual topic aichat for actual preparation and operation.
 .caption MODELS
 		gemini-3.5-flash-lite
 	1	gemini-3.8-flash
-	2	gemini-3.1-pro-preview
-	3	gemini-2.5-flash-lite
-	4	gemini-2.5-flash
-	5	gemini-2.5-pro
+	2	gemini-4-hydrogen
 	
 .caption SEE ALSO
 	https://aistudio.google.com
@@ -30,10 +27,7 @@ Google Geminiとチャットを行う。
 .caption モデル
 		gemini-3.5-flash-lite
 	1	gemini-3.8-flash
-	2	gemini-3.1-pro-preview
-	3	gemini-2.5-flash-lite
-	4	gemini-2.5-flash
-	5	gemini-2.5-pro
+	2	gemini-4-hydrogen
 	
 .caption 関連項目
 	https://aistudio.google.com
@@ -49,10 +43,7 @@ Google Geminiとチャットを行う。
 **Cmd.gemini >> models
 	#(	"gemini-3.5-flash-lite" 
 		"gemini-3.8-flash"
-		"gemini-3.1-pro-preview"
-		"gemini-2.5-flash-lite"
-		"gemini-2.5-flash"
-		"gemini-2.5-pro")!
+		"gemini-4-hydrogen")!
 **Cmd.gemini >> dialogs
 	chat at: "contents"!
 **Cmd.gemini >> dialogOf: jsonArg
@@ -80,13 +71,18 @@ Google Geminiとチャットを行う。
 		+ ":generateContent?key=" + self apikey;
 	hr header: "Content-Type" value: "application/json";
 	self runJson: chat ->:json;
-	json at: "candidates", first, at: "content", at: "parts", first ->:part;
-	part at: "thoughtSignature" ifAbsent: [nil] ->:thoughtSignature;
-	part at: "text"
-	] on: Error do:
+	json at: "candidates", first at: "content", at: "parts" ->:parts;
+	"" ->:result;
+	nil ->:thoughtSignature;
+	parts do:
+		[:part
+		result + (part at: "text") ->result;
+		thoughtSignature nil? ifTrue:
+			[part at: "thoughtSignature" ifAbsent: [nil] ->thoughtSignature]]]
+	on: Error do:
 		[:e
 		JsonWriter new writeNative: json to: Out;
-		e message] ->:result;
+		e message ->result];
 	self addDialogRole: "model" text: result;
 	thoughtSignature notNil? ifTrue:
 		[self dialogs last at: "parts", first 

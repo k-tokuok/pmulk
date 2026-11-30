@@ -1,5 +1,5 @@
 base class library
-$Id: mulk base.m 1697 2026-10-31 Sat 20:45:35 kt $
+$Id: mulk base.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja 基盤クラスライブラリ
 
 *[man]
@@ -1087,14 +1087,15 @@ Returns the number of byte code instructions executed from startup to the presen
 
 ***Kernel.class >> inspect
 	#(	"cycle" "usedMemory" "maxUsedMemory" "objectCount" "maxObjectCount"
-		"cacheSize" "cacheEntry" "cacheCall" "cacheHit" "cacheInvalidate")
+		"cacheSize" "cacheEntry" "cacheCall" "cacheHit" "cacheInvalidate"
+		"gcNewCount" "gcCount" "gcFullCount")
 		->:ar;
 	ar size timesDo:
 		[:i
 		Out putLn: (ar at: i) + ": " + (self propertyAt: i)]
 		
 ***Kernel.class >> ptrByteSize
-	self propertyAt: 10!
+	self propertyAt: 20!
 ****[man.m]
 *****#en
 Returns the byte size (sizeof(void*) value) of the pointer of the processor.
@@ -1102,7 +1103,7 @@ Returns the byte size (sizeof(void*) value) of the pointer of the processor.
 処理系のポインタのバイトサイズ(sizeof(void*)の値)を返す。
 
 ***Kernel.class >> littleEndian?
-	self propertyAt: 11!
+	self propertyAt: 21!
 ****[man.m]
 *****#en
 If the byte order of the processor is little endian, return true.
@@ -1110,7 +1111,7 @@ If the byte order of the processor is little endian, return true.
 処理系のバイトオーダーがリトル・エンディアンならtrueを返す。
 
 ***Kernel.class >> imageFile
-	self propertyAt: 12, asFile!
+	self propertyAt: 22, asFile!
 ****[man.m]
 *****#en
 Returns the image File object loaded at startup.
@@ -1118,7 +1119,7 @@ Returns the image File object loaded at startup.
 起動時に読み込んだイメージファイルオブジェクトを返す。
 
 ***Kernel.class >> vmFile
-	self propertyAt: 13, asFile!
+	self propertyAt: 23, asFile!
 ****[man.m]
 *****#en
 Returns a program File object in the runtime system.
@@ -9357,7 +9358,7 @@ Quit the system.
 
 	self initFiles;
 .if windows
-	Kernel propertyAt: 14 put: (Mulk at: #Mulk.codepage);
+	Kernel propertyAt: 24 put: (Mulk at: #Mulk.codepage);
 .end
 	
 	Mulk.systemDirectory nil?

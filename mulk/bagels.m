@@ -1,5 +1,5 @@
 number guessing game
-$Id: mulk bagels.m 1630 2026-08-08 Sat 22:02:48 kt $
+$Id: mulk bagels.m 1700 2026-11-06 Fri 21:16:42 kt $
 
 *[man]
 .caption SYNOPSIS
@@ -17,7 +17,7 @@ Adapted from "BASIC COMPUTER GAMES".
 Original program by D. Resek and P. Rowe of the Lawrence Hall of Science, Barkeley, California.
 
 *bagels game.@
-	Mulk import: #("random" "prompt");
+	Mulk import: "random";
 	Object addSubclass: #Cmd.bagels instanceVars: "n ans guess"
 **Cmd.bagels >> makeAnswer
 	Array new ->ans;
@@ -39,7 +39,7 @@ Original program by D. Resek and P. Rowe of the Lawrence Hall of Science, Barkel
 	1 to: 20, do:
 		[:turn
 		Out putLn: "Turn: " + turn;
-		Prompt getString: "guess" satisfy: [:s self makeGuess: s];
+		Prompt getString: "guess?" satisfy: [:s self makeGuess: s];
 
 		0 ->:pico ->:fermi;
 		n timesDo:

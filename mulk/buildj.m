@@ -1,5 +1,5 @@
 standard build script for the Japanese version
-$Id: mulk buildj.m 1692 2026-10-26 Mon 21:30:34 kt $
+$Id: mulk buildj.m 1703 2026-11-08 Sun 20:40:04 kt $
 #ja 日本語版標準ビルドスクリプト
 
 *[man]
@@ -24,11 +24,11 @@ Mulk.langをjaとし、DOS/Windowsでは文字コードセットがSJISとなる
 
 *setup cmd.@
 	"." asFile ->Mulk.systemDirectory;
-	Mulk import: "cmd"
+	Mulk import: "cmdlib"
 	
 *make nm.wk, nmdef.wk, build.wk.@
 	reader getLn;
-	reader pipe: [Cmd.cmd new main: #()] to: Out
+	reader pipe: "cmd" to: Out
 **
 grep -e ^; <nm.d | nmut.cg >nm.wk
 grep ^NM <nm.wk >nmdef.wk
@@ -37,7 +37,7 @@ cat <<_ >>build0.wk
 	"ja" ->Mulk.lang;
 	Mulk.hostOS = #windows | (Mulk.hostOS = #dos)
 		ifTrue: [Mulk import: #("crlf" "cp932")];
-	Mulk import: "icmd";
+	Mulk import: "cmdlib";
 	#Cmd.icmd ->Mulk.defaultMainClass;
 	nil ->Mulk.systemDirectory ->Mulk.workDirectory;
 _

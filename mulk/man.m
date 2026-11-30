@@ -1,5 +1,5 @@
 manual
-$Id: mulk man.m 1671 2026-10-08 Thu 20:35:06 kt $
+$Id: mulk man.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja マニュアル
 
 *[man]
@@ -111,8 +111,9 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 
 *ManualSummaryGenerator class.@
 	Object addSubclass: #ManualSummaryGenerator instanceVars:
-		"lang name file"
-**ManualSummaryGenerator >> init: langArg
+		"name lang file"
+**ManualSummaryGenerator >> init: nameArg lang: langArg
+	nameArg ->name;
 	langArg ->lang
 **ManualSummaryGenerator >> setupFile
 	name + ".m", asSystemFileIfNotExist: [nil] ->file, notNil? ifTrue: [true!];
@@ -127,12 +128,9 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 		ln copyFrom: 1 until: 3, = lang ifTrue:
 			[ln size > 4 ifTrue: [ln copyFrom: 4] ifFalse: [result]!]];
 	result!
-**ManualSummaryGenerator >> summary: nameArg
-	nameArg ->name;
-	self setupFile
-		ifTrue: [file readDo: [:fs self getSummary: fs]]
-		ifFalse: ["<module not found>"] ->:summary;
-	name + " -- " + summary!
+**ManualSummaryGenerator >> summary
+	self setupFile ifFalse: [nil!];
+	file readDo: [:fs self getSummary: fs]!
 	
 *ManualGenerator class.@
 	ManualSummaryGenerator addSubclass: #ManualGenerator
@@ -150,8 +148,10 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 		
 **document body.
 ***ManualGenerator >> cmd.summary: rd
-	Out putLn: "    " + 
-		(ManualSummaryGenerator new init: lang, summary: rd getToken)
+	rd getToken ->:n;
+	ManualSummaryGenerator new init: n lang: lang, summary ->:sum;
+	sum notNil? ifTrue:
+		[Out put: "    ", put: n, put: " -- ", putLn: sum]
 ***ManualGenerator >> generateHierarchy: cn
 	Array new ->:ar;
 	[Mulk at: cn asSymbol in: name] on: Error do:
@@ -230,8 +230,7 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 **ManualGenerator >> generateMM
 	0 ->level;
 	self generate.man
-**ManualGenerator >> generate: nameArg
-	nameArg ->name;
+**ManualGenerator >> generate
 	self setupFile;
 	Array new ->:pipes;
 	file multiLanguage? ifTrue: [pipes addLast: "delang " + lang];
@@ -246,8 +245,7 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 *man tool.@
 	Object addSubclass: #Cmd.man instanceVars: "op lang pipes"
 **Cmd.man >> setLang
-	Mulk.lang ->lang;
-	op at: 'l' ->:opt, notNil? ifTrue: [opt ->lang]
+	op at: 'l' ->:opt, nil? ifTrue: [Mulk.lang] ifFalse: [opt] ->lang
 **Cmd.man >> setMore
 	op at: 'm', ifFalse: [pipes addLast: "more"]
 **Cmd.man >> main: args
@@ -255,7 +253,7 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 	args empty? ifTrue: [args addLast: "intro"];
 	self setLang;
 	Array new ->pipes;
-	pipes addLast: [ManualGenerator new init: lang, generate: args first];
+	pipes addLast: [ManualGenerator new init: args first lang: lang, generate];
 	op at: 'f', ifFalse:
 		[pipes addLast: "format";
 		self setMore];
@@ -269,8 +267,10 @@ mmファイルから生成する場合は、3行目以降をそのまま整形�
 	pipes addLast:
 		[In contentLinesDo:
 			[:ln
-			Out putLn: 
-				(ManualSummaryGenerator new init: lang, summary: ln)]];
+			ManualSummaryGenerator new init: ln lang: lang, summary ->:s;
+			Out put: ln,
+				put: " -- ",
+				putLn: s]];
 	args empty? ifFalse:
 		[pipes addLast: "grep '" + args first + "'"];
 	self setMore;

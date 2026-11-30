@@ -1,5 +1,5 @@
 interactive change of current directory
-$Id: mulk icd.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk icd.m 1700 2026-11-06 Fri 21:16:42 kt $
 #ja 対話的なカレントディレクトリの変更
 
 *[man]
@@ -29,7 +29,7 @@ If DIR is specified, the current directory is changed first.
 DIRを指定すると最初にカレントディレクトリを変更する。
 
 *icd tool.@
-	Mulk import: #("prompt" "console" "wcarray");
+	Mulk import: #("console" "wcarray");
 	Object addSubclass: #Cmd.icd instanceVars: "dir dirs unit width"
 **Cmd.icd >> showList: pageTop
 	WideCharArray new addString: dir path ->:buf;
@@ -53,7 +53,7 @@ DIRを指定すると最初にカレントディレクトリを変更する。
 	
 	0 ->:pageTop;
 	[self showList: pageTop;
-	Prompt getString: "dirNo n)ext p)rev [enter])end" ->:s;
+	Prompt getString: "dirNo n)ext p)rev [enter])end?" ->:s;
 	s empty? ifTrue: [false!];
 	s first ->:ch, digit? ifTrue:
 		[s asInteger ->:no;

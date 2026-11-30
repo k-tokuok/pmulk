@@ -1,5 +1,5 @@
 sync with Google Drive
-$Id: mulk gsync.m 1671 2026-10-08 Thu 20:35:06 kt $
+$Id: mulk gsync.m 1703 2026-11-08 Sun 20:40:04 kt $
 #ja Googleドライブとの同期
 
 *[man]
@@ -64,8 +64,8 @@ SYNCDIRを省略した場合はカレントディレクトリが対象となる�
 	from pipeTo: to
 **Cmd.gsync >> query
 	defaultPriory notNil? ifTrue: [defaultPriory!];
-	Prompt 
-		getString: "priory to l)ocal, g)drive or s)kip, capital to set default"
+	Prompt getString: 
+		"priory to l)ocal, g)drive or s)kip, capital to set default?"
 		satisfy: [:s s empty? not 
 			and: ["lLgGs" includes?: (s first ->:result)]];
 	result upper? ifTrue: [result lower ->defaultPriory ->result];

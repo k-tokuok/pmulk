@@ -1,5 +1,5 @@
 revision control system
-$Id: mulk git.m 1692 2026-10-26 Mon 21:30:34 kt $
+$Id: mulk git.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja 改訂管理システム
 
 *[man]
@@ -28,7 +28,7 @@ Execute git on the host OS as a command.
 	b yyyy-mm-dd -- 日付以前のログを表示する。
 	f -- followオプションを付加。単一ファイルに対しディレクトリ移動を追尾する。
 *git tool.@
-	Mulk import: #("os" "cmdstr");
+	Mulk import: "os";
 	Object addSubclass: #Cmd.git
 **Cmd.git >> runGit: strArg
 	"os -I git " + strArg + " | ctr u =", runCmd

@@ -1,5 +1,5 @@
 shutdown execution
-$Id: mulk onquit.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk onquit.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja 終了時の実行
 
 *[man]
@@ -15,7 +15,6 @@ Execute the COMMAND at the shutdown of Mulk.
 コマンドをMulk終了時に実行する。
 
 *onquit tool.@
-	Mulk import: "cmdstr";
 	Object addSubclass: #Cmd.onquit instanceVars: "cmd"
 **Cmd.onquit >> main: args
 	args asCmdString ->cmd;

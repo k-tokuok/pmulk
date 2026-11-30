@@ -1,6 +1,6 @@
 #
 #	Makefile for Visual-C
-#	$Id: mulk vc.mak 1692 2026-10-26 Mon 21:30:34 kt $
+#	$Id: mulk vc.mak 1707 2026-11-16 Mon 21:32:22 kt $
 #
 #	nmake /fvc.mak [build=build.m]
 #
@@ -18,6 +18,7 @@ uflags=/O2 /W3 /WX /MD /GL
 cflags=$(uflags) /c /DNDEBUG /DINTR_CHECK_P=1
 lflags=$(uflags)
 link=$(cc) $(lflags) $** user32.lib gdi32.lib /link /LTCG /OUT:$@
+find=%windir%\system32\find
 
 ppflags=windows caseInsensitiveFileName
 
@@ -30,13 +31,13 @@ ibprimsrc=ip.c sint.c lpint.c os.c float.c fbarray.c
 ibprim.wk: $(ibprimsrc)
 	del 1.wk
 	for %i in ($**) do type %i >>1.wk
-	find "DEFPR" <1.wk >$@
+	$(find) "DEFPR" <1.wk >$@
 
 mulkprimsrc=$(ibprimsrc) term.c dl.c view.c
 mulkprim.wk: $(mulkprimsrc)
 	del 1.wk
 	for %i in ($**) do type %i >>1.wk
-	find "DEFPR" <1.wk >$@
+	$(find) "DEFPR" <1.wk >$@
 
 xc.lib: std.obj heap.obj xbarray.obj xctype.obj splay.obj xgetopt.obj log.obj \
 	xarray.obj osw.obj pfw.obj cqueue.obj iqueue.obj xwchar.obj coord.obj \
@@ -58,7 +59,7 @@ ib.wk: mtoib.exe pp.exe base.m
 base.wk: pp.exe base.m
 	.\pp $(ppflags) <base.m >$@
 base.mi nm.wk nmdef.wk build0.wk build.wk: \
-	ib.exe ib.wk base.wk mulkprim.wk $(build) nmut.m nm.d
+	ib.exe ib.wk base.wk mulkprim.wk $(build) cmdlib.m nmut.m nm.d
 	.\ib "Mulk load: \"$(build)\""
 
 mulk.exe: mulk.obj mulkprim.obj nm.obj xc.lib

@@ -1,5 +1,5 @@
 execution from command history
-$Id: mulk h.m 1544 2026-02-22 Sun 21:09:09 kt $
+$Id: mulk h.m 1700 2026-11-06 Fri 21:16:42 kt $
 #ja コマンド履歴からの実行
 
 *[man]
@@ -54,7 +54,7 @@ dサブコマンドでは、ARGによって移動するディレクトリは以�
 .summary regexp
 
 *import.@
-	Mulk import: #("prompt" "regexp")
+	Mulk import: "regexp"
 	
 *Cmd.h.History class.@
 	Object addSubclass: #Cmd.h.History instanceVars: 
@@ -93,7 +93,7 @@ dサブコマンドでは、ARGによって移動するディレクトリは以�
 		self doCons: (cmdArray detect: [:c c car = no])!];
 	self doCons: (cmdArray detect: [:c2 c2 cdr heads?: arg])
 **Cmd.h.History >> inputIntegerOrExit
-	Prompt getString: "no (just enter to exit)" ->:s;
+	Prompt getString: "no (just enter to exit)?" ->:s;
 	s empty? ifTrue: [ExitException new signal];
 	s asInteger!
 **Cmd.h.History >> list

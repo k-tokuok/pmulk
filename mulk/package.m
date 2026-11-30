@@ -1,5 +1,5 @@
 copy and manage Mulk packages
-$Id: mulk package.m 1671 2026-10-08 Thu 20:35:06 kt $
+$Id: mulk package.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja Mulkパッケージのコピー及び管理
 
 *[man]
@@ -165,7 +165,9 @@ The package expression specifies the target of the copy operation and the conver
 		[ar at: 0 put: (self sysFile: ar first);
 		allFiles addLast: (Package.File new init: ar)];
 	Set new ->files;
-	Set new addAll: #(#bin #ja #dos #pw #pws #android #mulka0) ->syms;
+	Set new addAll: 
+		#(#vm #lib #tool #game #etc 
+		#bin #ja #dos #pw #pws #android #mulka0) ->syms;
 	AheadReader new init: expr ->reader;
 	self addFiles: self getSym;
 	[reader nextChar = '+'] whileTrue:

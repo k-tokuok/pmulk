@@ -1,6 +1,6 @@
 /*
 	garbage collector.
-	$Id: mulk gc.c 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk gc.c 1708 2026-11-19 Thu 18:43:44 kt $
 */
 
 #include "std.h"
@@ -16,6 +16,10 @@
 #ifdef GC_LOG
 #include "omd.h"
 #endif
+
+int gc_new_count;
+int gc_count;
+int gc_full_count;
 
 /* header */
 
@@ -63,7 +67,8 @@ object gc_object_new(object xclass,int ext)
 {
 	int size;
 	object o;
-	
+
+	gc_new_count++;
 	xassert(xclass->gobject.xclass==om_Class);
 	xassert(ext>=0);
 	
@@ -153,7 +158,6 @@ void gc_regist_refnew(object o)
 static int new_top;
 static int full_gc_p;
 static int last_old_space_size;
-static int last_new_space_size;
 
 static struct xarray mark_stack;
 
@@ -259,6 +263,7 @@ void gc(void)
 	int last,g,i,rn_p;
 	object o;
 	
+	gc_count++;
 	full_gc_p=FALSE;
 
 #ifdef GC_LOG
@@ -311,9 +316,8 @@ void gc(void)
 		}
 	}
 	om_table.size=last;
-	last_new_space_size=last-new_top;
 #ifdef GC_LOG
-	log_f("last_new_space_size=%d\n",last_new_space_size);
+	log_f("last_new_space_size=%d\n",last-new_top);
 #endif
 }
 
@@ -322,6 +326,7 @@ void gc_full(void)
 	int last,i;
 	object o;
 
+	gc_full_count++;
 	full_gc_p=TRUE;
 #ifdef GC_LOG
 	log_f("**gc_full\n***mark_roots\n");
@@ -354,7 +359,6 @@ void gc_full(void)
 	om_table.size=last;
 	new_top=last;
 	last_old_space_size=last;
-	last_new_space_size=0;
 	refnew_table.size=0;
 #ifdef GC_LOG
 	log_f("last_old_space_size=%d\n",last_old_space_size);
@@ -363,14 +367,8 @@ void gc_full(void)
 
 void gc_chance(void)
 {
-	int old_space_size,new_space_size;
-	old_space_size=new_top;
-	new_space_size=om_table.size-new_top;
-#ifdef GC_LOG
-	log_f("**gc_chance %d %d\n",old_space_size,new_space_size);
-#endif
-	if(old_space_size-last_old_space_size>GC_OLD_AMOUNT) gc_full();
-	else if(new_space_size-last_new_space_size>GC_NEW_AMOUNT) gc();
+	if(new_top-last_old_space_size>GC_AMOUNT) gc_full();
+	else gc();
 }
 
 void gc_init(void)
@@ -378,9 +376,12 @@ void gc_init(void)
 	int i;
 	object o;
 
+	gc_new_count=0;
+	gc_count=0;
+	gc_full_count=0;
+	
 	new_top=om_table.size;
 	last_old_space_size=om_table.size;
-	last_new_space_size=0;
 		
 	xarray_init(&refnew_table);
 	xarray_init(&mark_stack);

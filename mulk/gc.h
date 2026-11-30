@@ -1,7 +1,11 @@
 /*
 	garbage collector.
-	$Id: mulk gc.h 1433 2025-06-03 Tue 21:15:38 kt $
+	$Id: mulk gc.h 1708 2026-11-19 Thu 18:43:44 kt $
 */
+
+extern int gc_new_count;
+extern int gc_count;
+extern int gc_full_count;
 
 extern object gc_object_new(object xclass,int ext);
 extern void gc_refer(object from,object to);

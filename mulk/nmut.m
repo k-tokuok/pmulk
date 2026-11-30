@@ -1,17 +1,17 @@
 native method utility.
-$Id: mulk nmut.m 1687 2026-10-23 Fri 20:43:33 kt $
+$Id: mulk nmut.m 1706 2026-11-15 Sun 20:13:59 kt $
 
 *nmut tool.@
 	Mulk import: #("methdlib" "csvrd");
 	Object addSubclass: #Cmd.nmut
 
 *C generator.
-**->NMUT.CG.prologue
+**->NMUT.CG.prologue.def
 {
 	int fp;
 	object result;
+**->NMUT.CG.prologue
 	fp=ip_sp-METHOD_ARGC(m)-1;
-	nm_poll();
 
 **->NMUT.CG.epilogue
 lab_return:
@@ -22,16 +22,18 @@ lab_return:
 
 **->NMUT.CG class.@
 	Object addSubclass: #NMUT.CG instanceVars: "method insts inst"
-		+ " commonLiterals labs"
+		+ " commonLiterals labs timesdoes"
 
 ***NMUT.CG >> setupInsts
 	Array new ->insts;
 	Set new ->labs;
+	Array new ->timesdoes;
 	0 ->:p;
 	[p < method bytecodeSize] whileTrue:
 		[Method.Inst new initMethod: method pos: p ->:i;
 		i label notNil? ifTrue: [labs add: i label];
 		insts addLast: i;
+		i code = #timesDo ifTrue: [timesdoes addLast: i pos];
 		p + i size ->p]
 		
 ***generate.
@@ -99,7 +101,6 @@ lab_return:
 	Out put: "if(STACK(ip_sp-1)==om_true) goto lab_", put: inst label,
 		putLn: ';'
 ****NMUT.CG >> gen.branchBackward
-	Out putLn: "nm_poll();";
 	Out put: "goto lab_", put: inst label, putLn: ";"
 ****NMUT.CG >> gen.pushInstanceVarShort
 	self genPush: (self instVarExpr: inst opr1)
@@ -110,18 +111,19 @@ lab_return:
 	Out put: "self->gobject.elt[", put: inst opr1, putLn: "]=o;";
 	Out putLn: "gc_refer(self,o); }"
 ****NMUT.CG >> gen.startTimesDo
-	self genPush: "sint(0)"
+	inst pos + 1 ->:n;
+	Out put: "cur", put: n, putLn: "=0;";
+	Out put: "end", put: n, putLn: "=sint_val(STACK(--ip_sp));"
 ****NMUT.CG >> gen.timesDo
-	Out putLn: "{ int end,cur;";
-	Out putLn: "end=sint_val(STACK(ip_sp-2));";
-	Out putLn: "cur=sint_val(STACK(ip_sp-1));";
-	Out putLn: "if(cur<end) {";
+	inst pos ->:n;
+	Out put: "if(cur", put: n, put:"<end", put: n, putLn: ") {";
 	inst opr1 <> 0 ifTrue:
-		[Out put: (self tempVarExpr: inst opr1), putLn: "=sint(cur);"];
-	Out putLn: "STACK(ip_sp-1)=sint(cur+1);";
+		[Out put: (self tempVarExpr: inst opr1), put: "=sint(cur", put: n,
+			putLn: ");"];
+	Out put: "cur", put: n, putLn: "++;";
 	Out putLn: "} else {";
-	Out putLn: "--ip_sp;";
-	Out put: "goto lab_", put: inst label, putLn: ";}}"
+	self genPush: "sint(end" + n + ')';
+	Out put: "goto lab_", put: inst label, putLn: ";}"
 ****NMUT.CG >> gen.dup
 	self genPush: "STACK(ip_sp-1)"
 ****NMUT.CG >> gen.send
@@ -149,7 +151,13 @@ lab_return:
 		
 ***NMUT.CG >> generate: methodArg id: idArg debug: debug?
 	methodArg ->method;
+	self setupInsts;
+	
 	Out put: "NM(", put: idArg, put: ",\"", put: method, putLn: "\")";
+	Out put: NMUT.CG.prologue.def;
+	timesdoes do: 
+		[:n
+		Out put: "int cur", put: n, put: ",end", put: n, putLn: ';'];
 	Out put: NMUT.CG.prologue;
 	method extTempSize timesRepeat: [Out putLn: "PUSH(om_nil);"];
 	

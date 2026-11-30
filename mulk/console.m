@@ -1,5 +1,5 @@
 console
-$Id: mulk console.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk console.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja コンソール
 
 *[man]
@@ -99,9 +99,7 @@ Returns the number of screen columns.
 ****#ja
 画面のカラム数を返す。
 
-**AbstractConsole >> switch
-	Console ->:prev, notNil? ifTrue: [prev finish];
-	self start;
+**AbstractConsole >> switch0
 	self in ->In0 ->In;
 	self out ->Out0 ->Out;
 	self ->Console
@@ -109,11 +107,25 @@ Returns the number of screen columns.
 ****#en
 Switch to the receiver console.
 
-Finish the old console, initialize the new console, and set the global variables In, Out, In0, and Out0.
+Configure the global variables In, In0, Out, Out0, and Console.
+****#ja
+レシーバーのコンソールに切り換える。
+
+グローバル変数In, In0, Out, Out0, Consoleの設定を行う。
+
+**AbstractConsole >> switch
+	Console ->:prev, notNil? ifTrue: [prev finish];
+	self start;
+	self switch0
+***[man.m]
+****#en
+Switch to the receiver console.
+
+In addition to switch0, this process simultaneously terminates the old console and initializes the new one.
 ****#ja
 レシーバーのコンソールに切り替える。
 
-旧コンソールの終了、新コンソールの初期化、グローバル変数のIn, Out, In0, Out0の設定を行う。
+switch0に加え、旧コンソールの終了と新コンソールの初期化を併せて行う。
 
 **AbstractConsole >> onBoot
 	self switch

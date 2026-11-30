@@ -1,5 +1,5 @@
 word guessing game
-$Id: mulk hangman.m 1630 2026-08-08 Sat 22:02:48 kt $
+$Id: mulk hangman.m 1700 2026-11-06 Fri 21:16:42 kt $
 
 *[man]
 .caption SYNOPSIS
@@ -12,7 +12,7 @@ If your letter is wrong, the computer starts to hang you.
 You get ten guesses before you are completely hanged.
 
 *hangman game.@
-	Mulk import: #("random" "prompt");
+	Mulk import: "random";
 	Mulk addGlobalVar: #Cmd.hangman.lemmaTable;
 	Object addSubclass: #Cmd.hangman instanceVars: 
 		"answer guess count message"
@@ -41,7 +41,7 @@ You get ten guesses before you are completely hanged.
 	Out put: "Here are the letters you used:";
 	guess do: [:ch2 Out put: ' ', put: ch2];
 	Out putLn;
-	Prompt getString: "What is your guess"
+	Prompt getString: "What is your guess?"
 		satisfy: [:s s size = 1 and: [s first lower?]], first ->ch;
 	guess includes?: ch, ifTrue:
 		[Out putLn: "You used it already."; true!];

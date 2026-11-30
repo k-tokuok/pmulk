@@ -1,5 +1,5 @@
 AI chat common interface
-$Id: mulk aichat.m 1671 2026-10-08 Thu 20:35:06 kt $
+$Id: mulk aichat.m 1702 2026-11-07 Sat 21:16:13 kt $
 #ja AIチャット共通インターフェイス
 
 *[man]
@@ -16,8 +16,6 @@ See the description of each command for settings.
 Once activated, the chat will be performed using the input line as it is, and the following input lines can be used to perform various functions.
 
 	empty string -- enter a prompt via the wb integration
-	EOF or "!" -- exit
-	!COMMAND -- execute COMMAND
 	@file [FILE] -- switch CHATFILE
 	@save [FILE] -- save dialog contents to FILE (or CHATFILE if omitted)
 	@load [FILE] -- load dialog from FILE
@@ -58,8 +56,6 @@ COMMANDで示されたAIとチャットを行う。
 起動すると、入力行をそのままプロンプトとしてチャットを行う他、以下の入力行で様々な機能を実行できる。
 
 	空文字列 -- wb連携でプロンプトを入力する
-	EOF又は"!" -- 終了する
-	!COMMAND -- COMMANDを実行する
 	@file [FILE] -- CHATFILEを切り替える
 	@save [FILE] -- FILE(省略時はCHATFILE)に対話の内容を保存する
 	@load [FILE] -- FILEから対話の内容を読み込む
@@ -86,7 +82,7 @@ kオプションを指定するとCmd.COMMAND.apikey.KEYSUFFIXのapi keyが使�
 .summary wb
 
 *import.@
-	Mulk import: #("hrlib" "jsonrd" "jsonwr" "prompt")
+	Mulk import: #("hrlib" "jsonrd" "jsonwr")
 	
 *AIChat class.@
 	Object addSubclass: #AIChat instanceVars: 
@@ -202,9 +198,8 @@ kオプションを指定するとCmd.COMMAND.apikey.KEYSUFFIXのapi keyが使�
 	self inputText: lastPrompt ->:p, notNil? ifTrue: [self generate: p]
 		
 **AIChat >> processLn: arg
-	arg nil? or: [arg = "!"], ifTrue: [true ->quit?!];
+	arg nil? ifTrue: [true ->quit?!];
 	arg empty? ifTrue: [self justEnter!];
-	arg first = '!' ifTrue: [arg copyFrom: 1, runCmd!];
 	arg first = '@' ifTrue:
 		[AheadReader new init: arg ->cmdReader;
 		cmdReader skipChar;
@@ -234,8 +229,7 @@ kオプションを指定するとCmd.COMMAND.apikey.KEYSUFFIXのapi keyが使�
 		ifFalse: [self createChat];
 	false ->quit?;
 	[quit?] whileFalse:
-		[Out put: "chat " + self size + '>';
-		In getLn ->:ln;
+		[Prompt getString: "chat " + self size + '>' ->:ln;
 		[self processLn: ln] on: Error do: [:e Out putLn: e message]];
 	chatFile nil? ifTrue:
 		[DateAndTime new initNow ->:now;

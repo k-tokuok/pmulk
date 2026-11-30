@@ -1,5 +1,5 @@
 ; default native methods.
-; $Id: mulk nm.d 1688 2026-10-24 Sat 06:33:59 kt $
+; $Id: mulk nm.d 1706 2026-11-15 Sun 20:13:59 kt $
 Object,assert:
 Object,memberOf?:
 Object,kindOf?:
@@ -15,5 +15,5 @@ AbstractMemoryStream,putByte:
 AbstractMemoryStream,getByte
 FixedArray,basicAt:copyFrom:at:size:
 WideChar,=
-;Number,- -- uncomment to slower?
-;Number,negated
+Number,-
+Number,negated

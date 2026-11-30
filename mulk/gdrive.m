@@ -1,5 +1,5 @@
 Google Drive
-$Id: mulk gdrive.m 1537 2026-02-06 Fri 14:08:22 kt $
+$Id: mulk gdrive.m 1700 2026-11-06 Fri 21:16:42 kt $
 #ja Googleドライブ
 
 *[man]
@@ -64,7 +64,7 @@ oauthlrはMulkのソースパッケージにある。
 Googleドライブをマウントする。
 
 *import.@
-	Mulk import: #("hrlib" "jsonrd" "jsonwr" "pi" "prompt" "pfs")
+	Mulk import: #("hrlib" "jsonrd" "jsonwr" "pi" "pfs")
 	
 *forward definition.
 **GDrive.File class.@
@@ -116,10 +116,10 @@ Googleドライブをマウントする。
 	Out putLn: "user_code " + (json at: "user_code");
 	json at: "verification_url" ->:url;
 	Out putLn: "url " + url;
-	Prompt getBoolean: "open browser automatically", ifTrue:
+	Prompt getBoolean: "open browser automatically?", ifTrue:
 		["open " + url, runCmd];
 	
-	Prompt getString: "verification complete to press enter";
+	Prompt getString: "verification complete to press enter?";
 	
 	self createHr;
 	hr url: "https://oauth2.googleapis.com/token";

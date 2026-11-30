@@ -1,5 +1,5 @@
 text editor
-$Id: mulk wb.m 1676 2026-10-13 Tue 21:38:06 kt $
+$Id: mulk wb.m 1714 2026-11-29 Sun 20:37:06 kt $
 #ja テキストエディタ
 
 *[man]
@@ -13,7 +13,8 @@ wb (workbench) is a screen-based text editor.
 	I FILE -- After initialization, load FILE and start it.
 		If I option is not specified, load "wbi.m" in Mulk.workDirectory if exist.
 		If "-" is specified as FILE, nothing is read.
-	r -- Recover the contents of the previous session's buffer.
+	s SESSIONID -- Specifies the session ID. Used to identify the backup file.
+	r -- Recover the contents of the buffer from the previous session.
 .caption LIMITATION
 Operable only under Console with screen control function.
 .caption SEE ALSO
@@ -35,7 +36,8 @@ wb(ワークベンチ)は画面ベースのテキストエディタである。
 	I FILE -- 初期化後にFILEをロードして起動する。
 		Iオプションを指定しない場合、Mulk.workDirectoryに"wbi.m"があればそれを読み込む。
 		FILEとして"-"を指定すると何も読み込まない。
-	r -- 前セッションのバッファの内容を復元する。
+	s SESSIONID -- セッションIDを指定する。バックアップファイルの識別に用いる。
+	r -- 前セッションのバッファの内容を復元する
 .caption 制限事項
 画面制御機能を有したConsole下でのみ動作可。
 .caption 関連項目
@@ -263,9 +265,8 @@ When you enter a series of characters ending with a line feed on a line with a p
 Enter "^c" (two characters '^' and 'c') as a line to send a ^c interrupt, and enter "^d" to send an EOF character.
 If the program running in an interactive document is not waiting for user input, you can use the ^c interrupt.
 
-When the first instance of icmd that was running is terminated, wb exits.
-If you run wb again without terminating the mulk process, it will resume from its previous state.
-If wb or mulk terminates abnormally, or if you explicitly specify the -r option, the contents of buffers other than interactive documents will be restored.
+If you terminate the first instance of icmd that was running, wb will terminate.
+If you run wb again without terminating the mulk processor, it will resume from its previous state.
 
 ****#ja インタラクティブドキュメントとwbの終了
 バッファの先頭ドキュメントではコマンドインタプリタ(icmd)が動作しており、起動時はプロンプトを表示している。
@@ -274,9 +275,8 @@ If wb or mulk terminates abnormally, or if you explicitly specify the -r option,
 行として"^c"('^'と'c'の2文字)を入力すると^c割り込みが、"^d"を入力するとEOF文字がそれぞれ送られる。
 インタラクティブドキュメントで動作しているプログラムが入力待ちでない場合は^c割り込みが使用出来る。
 
-最初に動作していたicmdが終了させるとwbが終了する。
+最初に動作していたicmdを終了するとwbが終了する。
 mulk処理系を終了せずに再びwbを実行すると直前の状態に復帰できる。
-wb及びmulkが異常終了した、あるいは明に-rオプションを指定すると、インタラクティブドキュメント以外のバッファの内容を復元する。
 
 ***File synchronization (^d)
 ****#en
@@ -380,8 +380,8 @@ Register the cursor position as a tag.
 
 The tag is a mechanism that points to the same position regardless of editing, and when executed, the cursor is moved to the tag position.
 When a tag is set or called, that tag becomes the current tag and is displayed in [] at the bottom line.
-The current tag is valid as long as the cursor is in the document and follows its movement.
-The current tag is saved when the document is synced and restored when the file is read.
+Current tags remain active as long as the cursor is within the document containing the tag, and they follow the cursor's movements.
+They are also saved when the document is synchronized with the file and restored when the file is loaded.
 
 The following tags have a special meaning.
 	^i -- Prompt location for interactive documents.
@@ -393,8 +393,8 @@ These are automatically preached and updated and do not become current tags.
 
 タグは編集に関わらず同じ位置を指す仕組みで、実行するとカーソルをタグの位置に移動させる。
 タグの設定や呼び出しを行うと、そのタグがカレントタグとなり最下行に[]で囲まれて表示される。
-カレントタグはカーソルがドキュメント中にある限り有効で、その動きに追従する。
-カレントタグはドキュメントを同期させる時に保存され、そのファイルを読み込む時に復元される。
+カレントタグはカーソルがタグを含むドキュメント内にある限り有効で、その動きに追従する。
+又、ドキュメントをファイルと同期させる時に保存され、ファイル読み込み時に復元される。
 
 次のタグには特殊な意味がある。
 	^i -- インタラクティブドキュメントのプロンプトの位置。
@@ -508,6 +508,26 @@ KEYが文字列ならそれ自体を。
 
 KEYを省略するとユーザー登録キーの一覧を出力する。
 
+***wb.c [COMMAND...] -- execute command 
+****#en
+Execute a COMMAND outside of wb.
+If you omit COMMAND, icmd will be executed.
+
+Use this to execute necessary commands, such as cursor movement.
+After execution is complete, return to wb.
+****#ja wb.c [コマンド...] -- コマンドの実行
+wb外でCOMMANDを実行する。
+COMMANDを省略するとicmdが実行される。
+
+カーソルモーション等の必要なコマンドの実行に使用する。
+実行終了後、wbへ復帰する。
+
+***Wb.recover -- recover command
+****#en
+Recover the contents of the buffer from the previous session.
+****#ja wb.recover -- バッファの復元
+前セッションのバッファの内容を復元する。
+
 **Text Input Integration
 ***#en
 You can enter text in coordination with applications running within interactive documents.
@@ -529,7 +549,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 この状態で">>"と"<<"で括られた範囲を編集し、apply行でEnterを入力するとテキストの範囲がアプリケーションに渡される。
 
 *import.@
-	Mulk import: #("wcarray" "console" "pi" "cliplib" "tempfile" "prompt")
+	Mulk import: #("wcarray" "console" "pi" "cliplib" "tempfile")
 
 *Wb.BufferReader class.@
 	Object addSubclass: #Wb.BufferReader instanceVars:
@@ -1172,8 +1192,8 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		OS time ->lastUpdateTime];
 	sendPos = 0 ifTrue:
 		[sendString = "^c\n" ifTrue:
-			[Kernel currentProcess interrupt;
-			3 ->sendPos;
+			[3 ->sendPos;
+			self error: "interrupt";
 			' ' code!];
 		sendString = "^d\n" ifTrue:
 			[3 ->sendPos;
@@ -1309,7 +1329,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 *Wb.class class.@
 	Mulk addTransientGlobalVar: #Wb;
 	Object addSubclass: #Wb.class instanceVars:
-		"buffer mode nextBackupTime"
+		"buffer mode sessionId nextBackupTime"
 		+ " screen rootLayout statusBar message drawSplitter?"
 		+ " keyCodeDict cursor yank"
 		+ " operatorRing operatorCount operatorMergeMode"
@@ -2204,12 +2224,12 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	value memberOf?: FixedByteArray, ifTrue: [self at: cursor insert: value!]
 
 **buffer backup and session.
-***Wb.class >> sessionId
-	Mulk at: #Wb.sessionId ifAbsent: ["wb"]!
+***Wb.class >> sessionId: arg
+	arg ->sessionId
 ***Wb.class >> backupFile
-	self sessionId + ".bak", asWorkFile!
+	sessionId + ".bak", asWorkFile!
 ***Wb.class >> runFile
-	self sessionId + ".run", asWorkFile!
+	sessionId + ".run", asWorkFile!
 ***Wb.class >> run?
 	self runFile readableFile?!
 ***Wb.class >> run: flagArg
@@ -2228,8 +2248,12 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 		doBackup? ifTrue:
 			[buffer writeFrom: startPos until: endPos toFile: self backupFile]]
 ***Wb.class >> backupRecover
+	self focusBackupDocs;
+	startPos <> endPos ifTrue: [self error: "document exists"];
+	cursor ->:sv;
 	self backupFile ->:bf, readableFile? ifTrue:
-		[buffer at: (buffer next: self idocTail) insert: bf contentBytes];
+		[self at: startPos insert: bf contentBytes];
+	sv ->cursor;
 	self focusAllDocsDo:
 		[self docFile ->:wbfile;
 		wbfile kindOf?: Wb.File, 
@@ -2237,9 +2261,10 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 			[self refocusContents;
 			xDict at: fh tag put: startPos + fh offset]]
 
-**Wb.class >> init: opArg
+**Wb.class >> init
 	-- intitialize statics.
 	Console ->console;
+	self sessionId: "wb";
 	Dictionary new ->keyCodeDict;
 	Dictionary new ->leapKeyCodeDict;
 	#(	'\ca'	#leapAgainCommand		#leapAgainCommand
@@ -2309,16 +2334,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 
 	screen updateDisplayRangeCentering; -- for subprocess inserts prompt.
 	xDict at: '\ci' put: cursor;
-	self setupHistory;
-	
-	self ->Wb;
-	-- option
-	opArg at: 'I' ->:opt, nil? 
-		ifTrue: ["wbi.m" asWorkFile]
-		ifFalse:
-			[opt = "-" ifTrue: [nil] ifFalse: [opt asFile]] ->:iFile;
-	iFile notNil? and: [iFile readableFile?], ifTrue: [Mulk load: iFile];
-	opArg at: 'r', or: [self run?], ifTrue: [self backupRecover]
+	self setupHistory
 
 **Wb.class >> macroAgain?
 	macroRepeat = -1 ifTrue: [false!];
@@ -2400,20 +2416,14 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	self screens do: [:s s solveDisplayRange];
 	console clear;
 
-	Wb.IDocConsole new init: self ->idocConsole ->Console;
-	Console in ->In ->In0;
-	Console out ->Out ->Out0;
-
-	Cmd.icmd new main: #("-s-");
+	Wb.IDocConsole new init: self ->idocConsole, switch0;
+	[Cmd.icmd new mainLoop] on: Exception do: [:e self];
 	statusBar draw: ""; -- erase *BUSY*
 	nextBackupTime notNil? ifTrue: [self backup];
-	self run: false;
-		
-	console ->Console;
-	Console in ->In ->In0;
-	Console out ->Out ->Out0;
+	console switch0;
 	Console gotoX: 0 Y: console height - 1;
-	Out putLn
+	Out putLn;	
+	e nil? ifTrue: [self run: false] ifFalse: [e signal]
 	
 **subcommands.
 ***wb.d.
@@ -2525,13 +2535,27 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 
 ***Wb.class >> main.w: args
 	self putBytes: self yank
+***Wb.class >> main.c: args
+	statusBar draw: "";
+	Console ->:savedConsole;
+	console switch0;
+	Console gotoX: 0 Y: console height - 1;
+	Out putLn;
+	args empty? ifTrue: ["icmd -s-"] ifFalse: [args asCmdString] ->:cmd;
+	cmd runICmd;
+	"pause" runICmd;
+	savedConsole switch0;
+	self redrawCommand
+***Wb.class >> main.recover: args
+	self backupRecover
 	
 **api.
 ***Wb.class >> inputText: defaultArg
 	Console kindOf?: Wb.IDocConsole, ifFalse: [self error: "not wb console"];
-	Out putLn: ">>";
-	defaultArg notNil? ifTrue: [Out put: defaultArg];
-	Prompt getBoolean: "<< apply" default: true, ifFalse: [nil!];
+	StringWriter new ->:wr, putLn: ">>";
+	defaultArg notNil? ifTrue: [wr put: defaultArg];
+	wr put: "<< apply?";
+	Prompt getBoolean: wr asString default: true, ifFalse: [nil!];
 	buffer find: (self bytes: "<<") before: cursor ->:en;
 	buffer find: (self bytes: "\n>>\n") before: en ->:st;
 	buffer stringFrom: st + buffer matchSize until: en!	
@@ -2540,9 +2564,17 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	Object addSubclass: #Cmd.wb
 **Cmd.wb >> main: args
 	Console kindOf?: ScreenConsole, ifFalse: [self error: "illegal console"];
-	OptionParser new init: "iI:r" ->:op, parse: args ->args;
-	(op at: 'i') | (op at: 'I', notNil?) | (op at: 'r') ifTrue: [nil ->Wb];
-	Wb nil? ifTrue: [Wb.class new init: op];
+	OptionParser new init: "iI:s:r" ->:op, parse: args ->args;
+	(op at: 'i') | (op at: 'I', notNil?) | (op at: 's', notNil?)
+		ifTrue: [nil ->Wb];
+	Wb nil? ifTrue:
+		[Wb.class new ->Wb;
+		op at: 'I' ->:opt, nil?
+			ifTrue: ["wbi.m" asWorkFile]
+			ifFalse: [opt = "-" ifTrue: [nil] ifFalse: [opt asFile]] ->:iFile;
+		iFile notNil? and: [iFile readableFile?], ifTrue: [Mulk load: iFile];
+		op at: 's' ->opt, notNil? ifTrue: [Wb sessionId: opt];
+		Wb run? | (op at: 'r') ifTrue: [Wb backupRecover]];
 	Wb main
 	
 **Cmd.wb >> main.d: args
@@ -2555,3 +2587,7 @@ In this state, edit the range enclosed by ">>" and "<<", and when you press Ente
 	Wb main.x: args
 **Cmd.wb >> main.w: args
 	Wb main.w: args
+**Cmd.wb >> main.c: args
+	Wb main.c: args
+**Cmd.wb >> main.recover: args
+	Wb main.recover: args

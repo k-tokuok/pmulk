@@ -1,6 +1,6 @@
 /*
 	configure.
-	$Id: mulk config.h 1682 2026-10-19 Mon 21:48:03 kt $
+	$Id: mulk config.h 1708 2026-11-19 Thu 18:43:44 kt $
 */
 
 /* archtecture and compiler */
@@ -183,8 +183,7 @@
 #define MACRO_SINT_P TUNE_P
 #define MACRO_OM_SIZE_P TUNE_P
 
-#define GC_OLD_AMOUNT 256
-#define GC_NEW_AMOUNT 256
+#define GC_AMOUNT 4096 /* kick full gc for old object increased */
 
 /* #define GC_LOG */
 

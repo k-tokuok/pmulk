@@ -1,5 +1,5 @@
 measure command execution time
-$Id: mulk time.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk time.m 1708 2026-11-19 Thu 18:43:44 kt $
 #ja コマンドの実行時間を測る
 *[man]
 **#en
@@ -14,7 +14,6 @@ Execute a command and print the time and number of bytecode cycles it took.
 コマンドを実行し、かかった時間とバイトコードサイクル数を表示する。
 
 *time tool.@
-	Mulk import: "cmdstr";
 	Object addSubclass: #Cmd.time
 **Cmd.time >> main: args
 	OS clock ->:clockStart;

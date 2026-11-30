@@ -1,5 +1,5 @@
 text browse filter
-$Id: mulk more.m 1433 2025-06-03 Tue 21:15:38 kt $
+$Id: mulk more.m 1702 2026-11-07 Sat 21:16:13 kt $
 #ja テキスト閲覧フィルタ
 
 *[man]
@@ -9,8 +9,7 @@ $Id: mulk more.m 1433 2025-06-03 Tue 21:15:38 kt $
 .caption DESCRIPTION
 Output standard input page by page to the screen.
 
-At the end of the page, you will be prompted "more?".
-If you enter <enter> here, the output will be continued, and if you enter q <enter>, it will end.
+You can choose whether to continue at the page break.
 
 **#ja
 .caption 書式
@@ -18,14 +17,13 @@ If you enter <enter> here, the output will be continued, and if you enter q <ent
 .caption 説明
 標準入力をページ単位で画面に出力する。
 
-ページの切れ目で、"more?"なるプロンプトが表示される。
-ここで<enter>を入力すると出力を継続し、q<enter>を入力すると終了する。
+ページの切れ目で継続するか否かを選択出来る。
 
 *more tool.@
 	Mulk at: #PageWriter in: "pagewr", addSubclass: #Cmd.more
 **Cmd.more >> pause
-	Out0 put: "more?";
-	In0 getLn = "q" ifTrue: [ExitException new signal];
+	Prompt getBoolean: "more?" default: true, 
+		ifFalse: [ExitException new signal];
 	0 ->y
 **Cmd.more >> main: args
 	[In getChar ->:ch, notNil?] whileTrue: [self put: ch]

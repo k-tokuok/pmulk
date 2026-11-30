@@ -1,5 +1,5 @@
 building a minimal image file (pmulk/android)
-$Id: mulk setupa.m 1593 2026-05-02 Sat 20:59:30 kt $
+$Id: mulk setupa.m 1703 2026-11-08 Sun 20:40:04 kt $
 #ja 最小構成のイメージファイルの構築 (pmulk/android)
 *[man]
 **#en
@@ -20,7 +20,6 @@ GitHub上のpmulkの最新リリースの内容でシステムディレクトリ
 apkインストール直後のreplから実行可能。
 
 *@
-	Mulk import: "icmd";
 	#Cmd.icmd ->Mulk.defaultMainClass;
 	Android filesDir ->:root;
 	root + "work" ->Mulk.workDirectory, mkdir;

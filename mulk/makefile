@@ -1,6 +1,6 @@
 #
 #	makefile for gnu toolchain.
-#	$Id: mulk makefile 1698 2026-10-31 Sat 20:48:07 kt $
+#	$Id: mulk makefile 1705 2026-11-13 Fri 17:40:44 kt $
 #
 #	make hostos={cygwin,linux,macosx,minix,freebsd,netbsd,illumos,windows}
 #		[dl=on|off] [term=on|off] [view=on|off|sdl] [xft=on|off] 
@@ -40,7 +40,7 @@ cc=$(toolprefix)$(ccname)
 ar=$(toolprefix)ar
 strip=$(toolprefix)strip
 
-uflags=-Wall -Werror
+uflags=-Wall -Werror -flto
 cflags=$(uflags) -c
 lflags=$(uflags)
 sflags=-s
@@ -231,7 +231,7 @@ $(mulkp): mulk.o ipp.o mulkprim.o xc.a
 test: $(mulk) mulk.mi unittest.m
 	$(wine) ./$(mulk) unittest base.m
 
-mulk0.mi: mulk.exe base.mi build0.wk
+mulk0.mi: $(mulk) base.mi build0.wk
 	$(wine) ./$(mulk) -i base.mi 'Mulk load: "build0.wk"'
 	
 #standalone (for now)
