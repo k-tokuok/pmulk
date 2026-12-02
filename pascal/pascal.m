@@ -1,5 +1,5 @@
 pascal-p4 processor
-$Id: mulk/pascal pascal.m 1540 2026-02-11 Wed 21:09:07 kt $
+$Id: mulk/pascal pascal.m 1704 2026-11-10 Tue 20:37:15 kt $
 #ja
 
 *[man]
@@ -156,7 +156,7 @@ They require the courage to discard and abandon, to select simplicity and transp
 --Niklaus Wirth, Computer Scientist (1934-2024)
 
 *import.@
-	Mulk import: #("optparse" "math")
+	Mulk import: "math"
 	
 *Pascal.Inst class.@
 	Object addSubclass: #Pascal.Inst instanceVars: "opcode ch p q"

@@ -1,8 +1,8 @@
 prolog prototype.
-$Id: mulk/prolog prolog.m 1527 2026-01-18 Sun 20:52:36 kt $
+$Id: mulk/prolog prolog.m 1703 2026-11-08 Sun 20:40:04 kt $
 
 *import.@
-	Mulk import: #("optparse" "prompt" "repl" "math" "random")
+	Mulk import: #("repl" "math" "random")
 	
 *cell -- clause structure.
 **Prolog.Functor class.@
@@ -509,7 +509,7 @@ $Id: mulk/prolog prolog.m 1527 2026-01-18 Sun 20:52:36 kt $
 	
 ****input/output.
 *****Prolog.Query >> b.read: args
-	Out put: "read>"; In getLn ->:ln, nil? ifFalse:
+	Prompt getString: "read>" ->:ln, nil? ifFalse:
 		[Prolog.Reader new init: prolog reader: (StringReader new init: ln),
 			read ->:cell];
 	cell nil? ifTrue: [prolog atomOf: "end_of_file" ->cell];
@@ -751,7 +751,7 @@ $Id: mulk/prolog prolog.m 1527 2026-01-18 Sun 20:52:36 kt $
 			[true ->:retry?;
 			[retry?] whileTrue:
 				[query showResults;
-				Prompt getBoolean: "retry" default: true ->retry?, ifTrue:
+				Prompt getBoolean: "retry?" default: true ->retry?, ifTrue:
 					[query retry ->result, ifFalse: [false ->retry?]]]];
 		Out putLn: result]
 ***Prolog >> assert: cell
@@ -798,7 +798,7 @@ $Id: mulk/prolog prolog.m 1527 2026-01-18 Sun 20:52:36 kt $
 	prolog consult: "startup.pl" asSystemFile;	
 	
 	args do: [:a prolog consult: a asFile];
-	[Out put: "?-"; In getLn ->:ln, notNil?] whileTrue:
+	[Prompt getString: "?-" ->:ln, notNil?] whileTrue:
 		[[self processLn: ln] on: Error do:
 			[:e
 			debug? ifTrue: [e printStackTrace];

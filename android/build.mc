@@ -1,5 +1,5 @@
 #android build script.
-#$Id: mulk/android build.mc 1691 2026-10-25 Sun 21:08:11 kt $
+#$Id: mulk/android build.mc 1703 2026-11-08 Sun 20:40:04 kt $
 
 os.path -s ../mulk ../dll
 rm -n mulka0
@@ -18,26 +18,26 @@ os -i ib Loader new loadReader: In <<_
 *@
 	Mulk load: "base.wk";
 	"../mulk" asFile ->Mulk.systemDirectory;
-	Mulk import: "cmd"
+	Mulk import: "cmdlib"
 *@
 	reader getLn;
-	reader pipe: [Cmd.cmd new main: #()] to: Out
+	reader pipe: "cmd" to: Out
 **
 grep -e ^; <../mulk/nm.d | nmut.cg >nm.wk
 grep ^NM <nm.wk >nmdef.wk
 nmut.mkld <nmdef.wk >mulka0/nmld.m
 _
-#create base.mi
+#create mulka0.mi
 os -i ib Loader new loadReader: In <<_
 *@
 	Mulk load: "base.wk";
 	"../mulk" asFile ->Mulk.systemDirectory;
-	Mulk import: #("android" "repl");
+	Mulk import: #("cmdlib" "android" "repl");
 	Mulk at: #Console.view in: "c-view", new ->:console;
 	Mulk.bootHook addLast: console;
 	nil ->Mulk.systemDirectory ->Mulk.workDirectory;
 	#Cmd.repl ->Mulk.defaultMainClass;
-	Mulk save: "mulka0/base.mi"
+	Mulk save: "mulka0/mulka0.mi"
 _
 
 #cp sources and make zip as assets.

@@ -1,5 +1,5 @@
 basic interpreter
-$Id: mulk/basic basic.m 1442 2025-06-12 Thu 10:05:28 kt $
+$Id: mulk/basic basic.m 1703 2026-11-08 Sun 20:40:04 kt $
 
 *[man]
 .caption SYNOPSIS
@@ -82,7 +82,7 @@ Some functions require screen control.
 .summary sconsole
 
 *imports.@
-	Mulk import: #("prompt" "random" "math" "console")
+	Mulk import: #("random" "math" "console")
 	
 *Basic.Line class.@
 	Object addSubclass: #Basic.Line instanceVars: "ring no text"
@@ -805,7 +805,7 @@ Some functions require screen control.
 	[vars addLast: self parseVar;
 	ip getToken ->:tk, = ','] whileTrue;
 	ip ungetToken: tk;
-	[self input: (Prompt getString: prompt) to: vars] whileFalse:
+	[self input: (Prompt getString: prompt + '?') to: vars] whileFalse:
 		["again" ->prompt];
 	0 ->xpos;
 	self nextStatement

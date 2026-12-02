@@ -1,6 +1,6 @@
 /*
     MainActivity class.
-    $Id: mulk/android MainActivity.java 1512 2026-01-03 Sat 13:02:28 kt $
+    $Id: mulk/android MainActivity.java 1703 2026-11-08 Sun 20:40:04 kt $
  */
 package com.github.k_tokuok.mulk;
 
@@ -168,7 +168,7 @@ public class MainActivity extends Activity
                 zis.closeEntry();
             }
             zis.close();
-            setImageFile((new File(mulka0Dir, "base.mi")).getAbsolutePath());
+            setImageFile((new File(mulka0Dir, "mulka0.mi")).getAbsolutePath());
             disableExtractMulka0();
         } catch (Exception e) {
             Log.d("mulk", e.toString());

@@ -1,5 +1,5 @@
 Android version
-$Id: mulk/android readme.txt 1594 2026-05-03 Sun 19:40:51 kt $
+$Id: mulk/android readme.txt 1703 2026-11-08 Sun 20:40:04 kt $
 
 *Basic Build Procedure
 **Prerequisite
@@ -61,7 +61,7 @@ En -- enter
  	keymapFile -- The location of the keymap file.
     	A keymap file is required when using special shift modes.
     enableSoftwareKeyboard -- Shows or hides the software keyboard.
-	extractMulka0 -- Extract the system from the APK on the next startup and boot from base.mi.
+	extractMulka0 -- The next time the app is launched, the system within the APK will be extracted, and the app will launch from that image.
 
 *Production environment
 Since mulka0 is basically just capable of running a REPL, you need to set up a separate environment for actual production use.

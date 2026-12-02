@@ -1,5 +1,5 @@
 android版について
-$Id: mulk/android readmej.txt 1594 2026-05-03 Sun 19:40:51 kt $
+$Id: mulk/android readmej.txt 1703 2026-11-08 Sun 20:40:04 kt $
 
 *基本的なビルド手順
 **前提
@@ -61,7 +61,7 @@ En -- enter
 	keymapFile -- キーマップファイルの位置。
 		特殊シフトモードを用いる場合はキーマップファイルが必要。
 	enableSoftwareKeyboard -- ソフトウェアキーボードの表示/非表示。
-	extractMulka0 -- 次回起動時にapk内のシステムを展開し、base.miから起動。
+	extractMulka0 -- 次回起動時にapk内のシステムを展開し、そのイメージから起動。
 
 *実運用環境
 mulka0は基本的にreplが起動出来るだけなので、実際に運用する環境を別途構築する必要がある。
